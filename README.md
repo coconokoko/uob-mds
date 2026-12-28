@@ -2,12 +2,11 @@
 
 A Claude Code plugin that keeps 3D educational web games consistent across modules, submodules and teams. Built from the *My Digital Space* learning game for students aged 10 to 16.
 
-Each team owns one skill inside this plugin:
+Each team owns one skill inside this plugin. Teams add their own skill folder (see Contributing):
 
 | Skill | Owner | Covers |
 | --- | --- | --- |
 | `skills/uob-mds-standards/` | Game design (Sze) | Activities, Mission Check as the save point, progress bar, dialogue, camera, shared world, teacher clips, project structure |
-| `skills/uob-mds-ui/` | UI team | UI visual style (placeholder) |
 | `skills/uob-mds-3d-environment/` | 3D team | 3D art direction: low-poly planet style, palettes, light, sky, and a sandbox page |
 
 ## Install
@@ -33,6 +32,10 @@ With auto-update on, new versions download each time Claude Code starts; restart
 
 ## Contributing
 
-1. Work only in your team's skill folder. To add a new area, create `skills/<new-skill>/SKILL.md` with `name` and `description` frontmatter.
-2. Keep `SKILL.md` short; put long detail in `references/*.md` next to it and link it.
-3. Raise `version` in `.claude-plugin/plugin.json` and add a `CHANGELOG.md` entry (date, what changed, why) in the same commit. Without a version bump, installed copies won't update.
+Only the owner (coconokoko) merges into `main`. `main` is what auto-updates to everyone.
+
+1. Make a branch, for example `ui-style`. Never push to `main`.
+2. Work only in your team's skill folder. For a new area, create `skills/uob-mds-<area>/SKILL.md` with `name` and `description` frontmatter.
+3. Keep `SKILL.md` short; put long detail in `references/*.md` next to it and link it.
+4. Raise `version` in `.claude-plugin/plugin.json`, add a `CHANGELOG.md` entry (date, what changed, why) and add your skill to the table above, in the same branch. Without a version bump, installed copies won't update.
+5. Open a pull request into `main` and tell the owner.

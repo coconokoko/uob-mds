@@ -5,7 +5,7 @@
     {
       "name": "uob-mds",
       "source": "./",
-      "description": "Game rules, UI style and 3D environment standards for educational 3D web games."
+      "description": "Game rules and team standards for educational 3D web games."
     }
   ]
 }

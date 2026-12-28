@@ -2,6 +2,10 @@
 
 Each entry records a decision checkpoint: what the standard says now, and why. Newest first.
 
+## 0.6.0 · 2026-12-28
+
+- **Teams:** removed the empty `uob-mds-ui` slot; each team now adds its own skill folder. Teams work on a branch and open a pull request; only the owner merges into `main`. Merged the 3D team's `3d-art-direction` branch (0.5.0). *Why:* `main` auto-updates to everyone, so one person checks what goes live.
+
 ## 0.5.0 · 2026-12-28
 
 - **3D art direction:** `uob-mds-3d-environment` is now written, from the My Digital Space 2027 planet style study. It covers terrain, water, grass, trees, buildings, clouds, sky, haze, light and 12 palettes, and lists what was tried and removed. The sandbox page is included as the source of truth. *Why:* every module's scenery should share one look.

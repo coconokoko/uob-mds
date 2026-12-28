@@ -42,7 +42,7 @@ These standards come from **My Digital Space** (UOB), a learning game in which a
 
 ## Not covered yet
 
-UI visual style and 3D art direction belong to the sibling skills `uob-mds-ui` and `uob-mds-3d-environment` in this plugin, owned by the UI and 3D teams. Until those are written, follow the light rules in world-and-modules (art style) and activity-rules (access).
+3D art direction is in the sibling skill `uob-mds-3d-environment`. UI visual style is not set yet; the UI team will add its own skill. Until then, follow activity-rules (access).
 
 ## Keeping this skill current
 
