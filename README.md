@@ -12,9 +12,7 @@ Each team owns one skill inside this plugin:
 
 ## Install
 
-This repository is private. Ask the owner to add you as a collaborator, and make sure Git on your machine can reach GitHub (for example `gh auth login`, or Git Credential Manager signs you in on the first clone).
-
-You also need Git installed (git-scm.com).
+This repository is public: anyone can install it. You need Git installed (git-scm.com). To change it, ask the owner to add you as a collaborator.
 
 **Claude desktop app (Code tab).** Its `/plugin` panel only offers uploads and connectors, so ask Claude to do it. Paste this into a Code chat:
 
