@@ -14,6 +14,7 @@ Views: Overview, Close-up and Walk (WASD or arrows, Shift to run, drag to look, 
 
 - **three.js versions differ.** The sandbox is pinned to 0.160.0; the games use 0.165. The materials patch three.js shader chunks by name (`<lights_fragment_end>`, `<color_fragment>`, `<begin_vertex>`, `<colorspace_fragment>` and others), so re-check every `onBeforeCompile` patch when moving one across.
 - **Performance: do not copy the sandbox settings as they are.** It draws about 688k triangles in 68 draw calls per frame, shadow pass included (measured 2026-12-28, Close-up and Walk). The game target is about 120k triangles and 200 draw calls (`uob-mds-standards`, references/world-and-modules.md), so the triangles must come down to about a sixth. Start with terrain detail, prop count, grass count and what casts shadows, then check with `renderStats`.
+- **The main planet prototype is also over the target.** Fully built (stage 5) it makes about 1,750 draw calls and 420k triangles per frame, shadows and bloom included (measured 2026-12-28). Draw calls are the bigger problem: merge the module models by material (`bakeStatic`) before using it in a game.
 - **Reduced motion:** the sandbox does not handle it. In a game, stop the grass sway, foam, clouds, birds and sky swirl.
 - **Text and labels** follow the game standards, not the sandbox's panel. The panel is a tool, not a UI style.
 
