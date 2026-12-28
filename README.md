@@ -21,7 +21,9 @@ Then in Claude Code:
 /plugin install uob-mds@uob-mds
 ```
 
-To get the latest rules:
+Turn on auto-update once, so new versions arrive by themselves each time Claude Code starts: run `/plugin`, open **Marketplaces → uob-mds**, and choose **Enable auto-update**. Restart Claude Code after an update to load it.
+
+To update by hand instead:
 
 ```
 /plugin marketplace update uob-mds
