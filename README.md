@@ -1,4 +1,4 @@
-# edu-game-standards
+# uob-mds
 
 A Claude Code plugin that keeps 3D educational web games consistent across modules, submodules and teams. Built from the *My Digital Space* learning game for students aged 10 to 16.
 
@@ -18,13 +18,13 @@ Then in Claude Code:
 
 ```
 /plugin marketplace add coconokoko/uob-mds
-/plugin install edu-game-standards@edu-game-standards
+/plugin install uob-mds@uob-mds
 ```
 
 To get the latest rules:
 
 ```
-/plugin marketplace update edu-game-standards
+/plugin marketplace update uob-mds
 ```
 
 ## Contributing

@@ -2,6 +2,10 @@
 
 Each entry records a decision checkpoint: what the standard says now, and why. Newest first.
 
+## 0.3.0 · 2026-12-28
+
+- **Name:** plugin and marketplace renamed to `uob-mds`. Install with `uob-mds@uob-mds`. Skill names are unchanged. *Why:* one name that matches the repo.
+
 ## 0.2.0 · 2026-12-28
 
 - **Packaging:** now a Claude Code plugin with one skill per team. Added empty `edu-game-ui` (UI team) and `edu-game-3d-environment` (3D team) skills. *Why:* teams work in different places and need one private repo to install from and update.
