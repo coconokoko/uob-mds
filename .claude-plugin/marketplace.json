@@ -1,0 +1,11 @@
+{
+  "name": "edu-game-standards",
+  "owner": { "name": "coconokoko" },
+  "plugins": [
+    {
+      "name": "edu-game-standards",
+      "source": "./",
+      "description": "Game rules, UI style and 3D environment standards for educational 3D web games."
+    }
+  ]
+}

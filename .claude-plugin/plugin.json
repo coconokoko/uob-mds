@@ -1,0 +1,6 @@
+{
+  "name": "edu-game-standards",
+  "version": "0.2.0",
+  "description": "Shared standards for 3D educational web games for ages 10 to 16: game rules, UI style and 3D environment, one skill per team.",
+  "author": { "name": "coconokoko" }
+}
