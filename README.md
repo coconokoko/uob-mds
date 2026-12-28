@@ -6,9 +6,9 @@ Each team owns one skill inside this plugin:
 
 | Skill | Owner | Covers |
 | --- | --- | --- |
-| `skills/edu-game-standards/` | Game design (Sze) | Activities, Mission Check as the save point, progress bar, dialogue, camera, shared world, teacher clips, project structure |
-| `skills/edu-game-ui/` | UI team | UI visual style (placeholder) |
-| `skills/edu-game-3d-environment/` | 3D team | 3D art direction and environment modelling (placeholder) |
+| `skills/uob-mds-standards/` | Game design (Sze) | Activities, Mission Check as the save point, progress bar, dialogue, camera, shared world, teacher clips, project structure |
+| `skills/uob-mds-ui/` | UI team | UI visual style (placeholder) |
+| `skills/uob-mds-3d-environment/` | 3D team | 3D art direction and environment modelling (placeholder) |
 
 ## Install
 

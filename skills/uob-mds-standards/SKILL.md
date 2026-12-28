@@ -1,5 +1,5 @@
 ---
-name: edu-game-standards
+name: uob-mds-standards
 description: Standards for building 3D educational web games for students aged 10 to 16, split into modules and submodules (Three.js, plain JavaScript, a guide character, teacher clips, a final quiz checkpoint). Use when creating, extending or reviewing a submodule, an activity, dialogue, camera poses, the progress bar, the shared 3D world or the platform integration, so every submodule plays and integrates the same way.
 ---
 
@@ -42,8 +42,8 @@ These standards come from **My Digital Space** (UOB), a learning game in which a
 
 ## Not covered yet
 
-UI visual style and 3D art direction belong to the sibling skills `edu-game-ui` and `edu-game-3d-environment` in this plugin, owned by the UI and 3D teams. Until they are, follow the light rules in world-and-modules (art style) and activity-rules (access).
+UI visual style and 3D art direction belong to the sibling skills `uob-mds-ui` and `uob-mds-3d-environment` in this plugin, owned by the UI and 3D teams. Until those are written, follow the light rules in world-and-modules (art style) and activity-rules (access).
 
 ## Keeping this skill current
 
-When a decision changes a rule, update the reference file and add an entry to [CHANGELOG.md](CHANGELOG.md) with the date, what changed and why. Raise the version in `CHANGELOG.md` for every change.
+When a decision changes a rule, update the reference file and add an entry to [CHANGELOG.md](../../CHANGELOG.md) with the date, what changed and why. Raise the version in `.claude-plugin/plugin.json` for every change, or installed copies will not update.

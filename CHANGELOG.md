@@ -2,6 +2,10 @@
 
 Each entry records a decision checkpoint: what the standard says now, and why. Newest first.
 
+## 0.4.0 · 2026-12-28
+
+- **Skill names:** `edu-game-standards` → `uob-mds-standards`, `edu-game-ui` → `uob-mds-ui`, `edu-game-3d-environment` → `uob-mds-3d-environment`. *Why:* every name starts with the project name.
+
 ## 0.3.0 · 2026-12-28
 
 - **Name:** plugin and marketplace renamed to `uob-mds`. Install with `uob-mds@uob-mds`. Skill names are unchanged. *Why:* one name that matches the repo.
