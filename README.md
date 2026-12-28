@@ -17,7 +17,7 @@ This repository is private. Ask the owner to add you as a collaborator, and make
 Then in Claude Code:
 
 ```
-/plugin marketplace add coconokoko/edu-game-standards
+/plugin marketplace add coconokoko/uob-mds
 /plugin install edu-game-standards@edu-game-standards
 ```
 
