@@ -2,6 +2,11 @@
 
 Each entry records a decision checkpoint: what the standard says now, and why. Newest first.
 
+## 0.5.0 · 2026-12-28
+
+- **3D art direction:** `uob-mds-3d-environment` is now written, from the My Digital Space 2027 planet style study. It covers terrain, water, grass, trees, buildings, clouds, sky, haze, light and 12 palettes, and lists what was tried and removed. The sandbox page is included as the source of truth. *Why:* every module's scenery should share one look.
+- **Not yet set:** whether existing worlds move to this style, interiors, characters and props, one palette per module or per game, and phone settings.
+
 ## 0.4.0 · 2026-12-28
 
 - **Skill names:** `edu-game-standards` → `uob-mds-standards`, `edu-game-ui` → `uob-mds-ui`, `edu-game-3d-environment` → `uob-mds-3d-environment`. *Why:* every name starts with the project name.

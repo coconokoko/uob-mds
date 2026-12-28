@@ -8,7 +8,7 @@ Each team owns one skill inside this plugin:
 | --- | --- | --- |
 | `skills/uob-mds-standards/` | Game design (Sze) | Activities, Mission Check as the save point, progress bar, dialogue, camera, shared world, teacher clips, project structure |
 | `skills/uob-mds-ui/` | UI team | UI visual style (placeholder) |
-| `skills/uob-mds-3d-environment/` | 3D team | 3D art direction and environment modelling (placeholder) |
+| `skills/uob-mds-3d-environment/` | 3D team | 3D art direction: low-poly planet style, palettes, light, sky, and a sandbox page |
 
 ## Install
 
