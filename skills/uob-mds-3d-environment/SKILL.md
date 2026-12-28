@@ -9,6 +9,8 @@ description: 3D art direction and environment modelling for the educational 3D w
 
 The source of truth is [assets/planet-style.html](assets/planet-style.html), a sandbox planet with a control for every style setting. If this text and the page disagree, the page wins. How to open it: [technical.md](references/technical.md).
 
+The style is applied in the [main planet prototype](assets/main-planet-prototype/index.html): a barren stone planet that turns green as five modules are built. It is a visual prototype. For style settings, the sandbox still decides.
+
 ## Core rules (always)
 
 1. **Flat low-poly.** Polygons are expected; shading is flat per face.
@@ -27,6 +29,7 @@ The source of truth is [assets/planet-style.html](assets/planet-style.html), a s
 | Building or reviewing terrain, water, grass, trees, buildings, clouds or sky | [art-direction.md](references/art-direction.md) |
 | Choosing or editing colours, light or sky presets | [palettes.md](references/palettes.md) |
 | Reusing the shaders and geometry, or editing the sandbox | [technical.md](references/technical.md) |
+| Working on the main planet, its five modules or their build animations | [main-planet-prototype/README.md](assets/main-planet-prototype/README.md) |
 
 ## With the game standards
 
