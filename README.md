@@ -14,20 +14,24 @@ Each team owns one skill inside this plugin:
 
 This repository is private. Ask the owner to add you as a collaborator, and make sure Git on your machine can reach GitHub (for example `gh auth login`, or Git Credential Manager signs you in on the first clone).
 
-Then in Claude Code:
+You also need Git installed (git-scm.com).
+
+**Claude desktop app (Code tab).** Its `/plugin` panel only offers uploads and connectors, so ask Claude to do it. Paste this into a Code chat:
+
+> Install the Claude Code plugin from the GitHub marketplace coconokoko/uob-mds (plugin uob-mds@uob-mds) using the claude CLI, and set "autoUpdate": true on the uob-mds entry under extraKnownMarketplaces in my ~/.claude/settings.json.
+
+Then fully quit and reopen the app.
+
+**Terminal (Claude Code CLI).**
 
 ```
-/plugin marketplace add coconokoko/uob-mds
-/plugin install uob-mds@uob-mds
+claude plugin marketplace add coconokoko/uob-mds
+claude plugin install uob-mds@uob-mds
 ```
 
-Turn on auto-update once, so new versions arrive by themselves each time Claude Code starts: run `/plugin`, open **Marketplaces → uob-mds**, and choose **Enable auto-update**. Restart Claude Code after an update to load it.
+In the CLI's own chat, `/plugin` → **Marketplaces → uob-mds** → **Enable auto-update** turns on auto-update.
 
-To update by hand instead:
-
-```
-/plugin marketplace update uob-mds
-```
+With auto-update on, new versions download each time Claude Code starts; restart after an update to load it. To update by hand: `claude plugin marketplace update uob-mds`.
 
 ## Contributing
 
