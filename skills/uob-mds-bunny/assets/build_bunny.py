@@ -437,7 +437,7 @@ SH = {'Wink_R': (0, eye(520.5, 'wink')), 'Wink_L': (2*NP, eye(729.5, 'wink')), '
       'Surprised': (0, [q for cx in EX for q in oval(cx, EY-5, 42, 61)]+oval(MX, MY+4, 17, 21)),
       'Determined': (0, [q for cx in EX for q in oval(cx, EY+2, 36.5, 54, lambda u, g=(1 if cx < 625 else -1): -27+9*u*g)]+smile(0, 0, 40, -13, 0, 8.6, 7.4)),
       'Curious': (0, oval(EX[0], EY-7, 37.5, 63)+oval(EX[1], EY+3, 31, 44)+smile(6, 0, 30, -7, -5, 8.4, 7.4)),
-      'Determined_Wink': (0, oval(EX[0], EY+2, 36.5, 54, lambda u: -27+9*u)+eye(EX[1], 'wink')+smile(0, 0, 40, -13, 0, 8.6, 7.4)),     # the right eye stays pointed, the left one winks
+      'Determined_Wink': (0, eye(EX[0], 'wink')+oval(EX[1], EY+2, 36.5, 54, lambda u: -27-9*u)+smile(0, 0, 40, -13, 0, 8.6, 7.4)),     # the right eye winks, the left one stays pointed
       'Sad': (0, [q for cx in EX for q in oval(cx, EY+6, 33, 51, lambda u, g=(1 if cx < 625 else -1): -34-10*u*g)]+smile(0, 10, 30, 11, 0, 8.2, 7.2)),     # lids drooping at the outer corners, a small frown
       'Mouth_O': (4*NP, oval(MX, MY+3, 20, 22)),                                       # a round mouth, for talking
       'Mouth_Wide': (4*NP, stroke(625, 521.2, 44, lambda x: -14*(x/44)**2, 8.6, 7.4, 30))}  # a wider, flatter open mouth, for talking
@@ -654,15 +654,16 @@ def surprised(t):               # a little gather, then everything pops up
         hang(P, s, out=10*k+4*o, swing=-8*k); P.setdefault('grip', {})[s] = mix(REST, OPEN, k)
     ears(P, 3+7*c-9*k-3*o+.7*w, 3+7*c-9*k-3*o-.7*w, flop=8*c-7*o)
     q = blinks(f, ((38, 5, 1), (49, 5, 1))); return P, {'direct': {'Sleep_L': q['Sleep_L'], 'Sleep_R': q['Sleep_R'], 'Surprised': k, 'Eyes_Tall': .75*o, 'Eyes_Wide': .8*bump(f, 0, 13)*(1-k)}}
-def determined(t):              # leaning in, fists closed, ears back
-    P = {}; f = t*90; scarf(P, t, 1.2, 2); k = turn_on(f, 6)*(1-turn_on(f, 72)); e = smooth(4, 20, f)*(1-smooth(70, 88, f)); n_ = (bump(f, 34, 14)+bump(f, 48, 14))*e; b = S(t, 3)*e
-    w = turn_on(f, 20, 12)*(1-turn_on(f, 64, 12))     # the wink, while the fist is up
-    P['Hips'] = ((2*e, 0, 0), (0, 0, -.02*e+.004*b)); P['Chest'] = (2*e-2*n_+1*b, 0, 3*e); P['Head'] = (-9*e+3*n_, -5*e, -4*e)
+def determined(t):              # the fist goes up with the chin, then hits down in front ("gambatte"), head to the fist and a wink
+    P = {}; f = t*90; scarf(P, t, 1.2, 2); k = turn_on(f, 2)*(1-turn_on(f, 72)); e = smooth(2, 18, f)*(1-smooth(70, 88, f)); b = S(t, 3)*e
+    hit = max(0, min(1, (f-26)/7))**2; dip = bump(f, 30, 12); up = e*(1-hit); dn = e*hit; w = turn_on(f, 25)*(1-turn_on(f, 68))
+    P['Hips'] = ((-2*up+4*dn, 0, -3*up+4*dn), (0, 0, .015*up-.03*dn-.035*dip+.003*b)); P['Chest'] = (-4*up+4*dn+4*dip+b, 0, -2*up+3*dn)
+    P['Head'] = (-13*up-2*dn+5*dip, -3*up-13*dn-3*dip, 2*up-5*dn)
     for s, g in (('L', 1), ('R', -1)):
-        P[f'Thigh_{s}'] = (-10*e, -g*3*e, 0); P[f'Shin_{s}'] = (14*e, 0, 0); P[f'Foot_{s}'] = (-6*e, 0, 0)
-    lift(P, 'R', e, (.47, -.34, 1.27+.05*n_), (.05, -.20, 1), (-.3, 1, 0), FIST)
+        q = dn+1.2*dip; P[f'Thigh_{s}'] = (-14*q, -g*3*e, 0); P[f'Shin_{s}'] = (24*q, 0, 0); P[f'Foot_{s}'] = (-10*q, 0, 0)
+    lift(P, 'R', e, mix((.74, -.14, 1.39), (.51, -.37, 1.115-.05*dip), hit), mix((.34, -.10, 1), (-.05, -.35, 1), hit), mix((-1, -.25, 0), (-1, -.10, 0), hit), FIST)
     hang(P, 'L', swing=-10*e, bend=.65*e, out=9*e); P.setdefault('grip', {})['L'] = mix(REST, FIST, e)
-    ears(P, 3+4*e, 3+4*e, flop=-12*e+4*n_); return P, {'direct': {'Determined': k*(1-w), 'Determined_Wink': k*w, 'Eyes_Wide': .6*bump(f, 0, 13)*(1-k)}}
+    ears(P, 3+4*e, 3+4*e, flop=-14*e+20*dip); return P, {'direct': {'Determined': k*(1-w), 'Determined_Wink': k*w, 'Eyes_Wide': .5*bump(f, 0, 10)*(1-k)}}
 def curious(t):                 # head to one side, one ear over, a look one way and then the other
     P = {}; f = t*120; scarf(P, t, 1, 2); k = turn_on(f, 6)*(1-turn_on(f, 100)); e = smooth(6, 26, f)*(1-smooth(98, 118, f)); b = S(t, 3)*e
     K = ((0, 0, 0), (38, .8, .2), (62, -.55, .35), (88, 0, 0)); x, y = path(f, K, 18); hx, hy = path(f, K, 26, 4)
@@ -673,7 +674,7 @@ def wave(t):                    # the pose in the original artwork
     P = {}; scarf(P, t, 1, 2); e = smooth(0, .15, t)*(1-smooth(.87, 1, t)); w = S((t-.15)/.72, 4) if .15 < t < .87 else 0
     P['Hips'] = ((0, 3*e, -6*e), (.02*e, 0, 0)); P['Chest'] = (0, 3*e, -4*e); P['Head'] = (0, 7*e+2*w*e, 4*e)
     P['Thigh_L'] = (0, -7*e, 0); P['Thigh_R'] = (0, -3*e, 0); P['Foot_L'] = (0, 4*e, 0)
-    lift(P, 'R', e, (.68+.03*w, -.02, 1.32), (.15+.40*w, -.04, 1), (.05, -1, .05))
+    lift(P, 'R', e, (.76+.03*w, -.06, 1.27), (.52+.30*w, -.08, 1), (.05, -1, .05))
     hang(P, 'L', out=8*e); ears(P, 10*e+4*w*e, -6*e-3*w*e)
     return P, {'Wink_L': smooth(.12, .2, t)*(1-smooth(.82, .9, t)), 'direct': lively(P, t*90, 90, ((0, 0, 0), (0, -.65, .35), (15, 0, 0)), d=12)}
 CYCLES = 4                      # walk and run repeat their step this often, so that one blink does not come round every second
@@ -700,17 +701,17 @@ def jump(t):
     vel = (1-2*u) if 0 < u < 1 else 0
     for s, g in (('L', 1), ('R', -1)):
         P[f'Thigh_{s}'] = (-46*c-14*air, -g*8*air, 0); P[f'Shin_{s}'] = (88*c+34*air, 0, 0); P[f'Foot_{s}'] = (-52*c+10*air, 0, 0)
-        lift(P, s, smooth(0, .8, air), (.63, -.06, 1.40), (.50, -.10, 1), (0, -1, .05), swing=30*c)
+        lift(P, s, smooth(0, .8, air), (.70, -.08, 1.37), (.62, -.10, 1), (0, -1, .05), swing=30*c)
     ears(P, 5*air, 5*air, flop=-10*c-22*vel); P['scale'] = {'Hips': (1+.05*c, 1-.09*c+.04*air, 1+.05*c)}
     return P, {'Mouth_Open': smooth(.25, .35, t)*(1-smooth(.75, .95, t)), 'direct': lively(P, t*42, 42, ((0, 0, 0), (2, 0, .8), (17, 0, -.6), (29, 0, 0)), ((27, 4, 1),), 8, 10, 2)}
 def cheer(t):
     P = {}; scarf(P, t, 1.3, 2); h = abs(S(t, 1)); q = 1-h; z = .15*h; s2 = S(t, 1)
-    P['Root'] = ((0, 0, 0), (0, 0, z)); P['Hips'] = ((0, 6*s2, 0), (0, 0, -.05*q)); P['Head'] = (-5, -10*s2, 0); P['Chest'] = (0, 3*s2, 0)
+    P['Root'] = ((0, 0, 0), (0, 0, z)); P['Hips'] = ((0, 6*s2, 0), (0, 0, -.05*q)); P['Head'] = (-5, -6*s2, 0); P['Chest'] = (0, 3*s2, 0)
     for s, g in (('L', 1), ('R', -1)):
         P[f'Thigh_{s}'] = (-26*q, -g*9*h, 0); P[f'Shin_{s}'] = (50*q+16*h, 0, 0); P[f'Foot_{s}'] = (-26*q, 0, 0)
-        lift(P, s, 1, (.63, -.06, 1.38+.04*h), (.45+.20*h, -.10, 1), (0, -1, .05))
+        lift(P, s, 1, (.74, -.08, 1.34+.04*h), (.80+.15*h, -.10, 1), (0, -1, .05))
     ears(P, 6+7*q, 6+7*q, flop=-6*S(t, 2, .1)); return P, {'Mouth_Open': 1, 'Wink_L': 1, 'Wink_R': 1, 'direct': look(-.3*S(t, 1, .08), .25*h)}
-LEDGE = 1.30+LONG
+LEDGE = 1.19+LONG
 def leap(t):                    # star jump: arms up, legs kicked out, happy eyes
     P = {}; scarf(P, t, 1.2, 2)
     c = smooth(0, .16, t)*(1-smooth(.16, .24, t))+smooth(.78, .85, t)*(1-smooth(.87, 1, t))*.8
@@ -719,22 +720,22 @@ def leap(t):                    # star jump: arms up, legs kicked out, happy eye
     P['Thigh_R'] = (-46*c+6*e, 34*e, 0); P['Shin_R'] = (88*c+36*e, 0*e, 0); P['Foot_R'] = (-52*c+20*e, 0, 0)
     P['Thigh_L'] = (-46*c+4*e, -48*e, 0); P['Shin_L'] = (88*c+36*e, -6*e, 0); P['Foot_L'] = (-52*c+20*e, 0, 0)
     for s, g in (('L', 1), ('R', -1)):
-        lift(P, s, e, (.65, -.05, 1.35 if s == 'R' else 1.39), (.65+.08*b, -.06, 1), (0, -1, .05), swing=28*c)
+        lift(P, s, e, (.76, -.08, 1.31 if s == 'R' else 1.36), (.88+.08*b, -.06, 1), (0, -1, .05), swing=28*c)
     P['Scarf1'] = (0, 20*e+S(t, 2)*4, 0)
     ears(P, 14*e, 2*e, flop=-8*c); P['scale'] = {'Hips': (1+.05*c, 1-.09*c, 1+.05*c)}
     return P, {'Wink_L': e, 'Wink_R': e, 'Mouth_Open': e, 'direct': lively(P, t*60, 60, ((0, 0, 0), (1, 0, .7), (12, 0, 0), (41, 0, -.5), (50, 0, 0)), (), 8, 8, 2)}
 def peek(t):                    # leaning on the ledge (separate prop, top at z = LEDGE)
     P = {}; scarf(P, t, .8, 2); e = smooth(.05, .25, t)*(1-smooth(.80, .98, t)); b = S(t, 2)
-    P['Hips'] = ((0, 0, 0), (.02*e, -.03*e, -.07*(1-e)+.09*e+.006*b)); P['Chest'] = (3+6*e, 2*e, 0); P['Head'] = (2*(1-e)-3, 9*e+b, 3*e)
+    P['Hips'] = ((0, 0, 0), (.02*e, -.03*e, -.07*(1-e)+.02*e+.006*b)); P['Chest'] = (3+2*e, 2*e, 0); P['Head'] = (2*(1-e)-3, 9*e+b, 3*e)
     for s, g in (('L', 1), ('R', -1)):
         k = 34*(1-e); P[f'Thigh_{s}'] = (-k, 0, 0); P[f'Shin_{s}'] = (1.95*k, 0, 0); P[f'Foot_{s}'] = (-.95*k, 0, 0)
-        reach(P, s, (g*.56, -.335, LEDGE+.098), (g*.06, -1, 0), (0, 0, -1), limit=70)
+        reach(P, s, (g*.58, -.335, LEDGE+.098), (g*.06, -1, 0), (0, 0, -1), limit=70)
     P['grip'] = {'L': HOLD, 'R': HOLD}; ears(P, 14*e+2*b, 2*e-2*b)
     return P, {'Wink_L': smooth(.3, .37, t)*(1-smooth(.74, .80, t)), 'Mouth_Open': .55*e, 'direct': lively(P, t*120, 120, ((0, 0, 0), (6, .8, 0), (21, -.8, .1), (37, 0, 0)), ((101, 6, 1),), 14, 20)}
 def fist_pump(t):
     P = {}; scarf(P, t, 1, 2); e = smooth(0, .16, t)*(1-smooth(.84, 1, t)); p = max(0, S(t, 4, -.08))*e*(1 if .16 < t < .84 else 0)
     P['Hips'] = ((0, 2*e, 8*e), (0, 0, -.015*p)); P['Chest'] = (0, 1*e, 4*e); P['Head'] = (2*p, -11*e+3*p, -6*e)
-    lift(P, 'R', e, (.69, -.08, 1.23+.06*p), (.18, -.06, 1), (-1, -.25, 0), FIST)
+    lift(P, 'R', e, (.76, -.14, 1.17+.06*p), (.36, -.10, 1), (-1, -.25, 0), FIST)
     hang(P, 'L', swing=-8*e, bend=.5*e, out=4*e)
     P.setdefault('grip', {})['L'] = mix(REST, FIST, e); ears(P, 4*e+4*p, 2*e+4*p); return P, {'direct': lively(P, t*72, 72, ((0, 0, 0), (3, -.6, .4), (22, 0, 0)), ((20, 5, 1), (55, 5, 1)))}
 def count(t):                   # one to five, a finger at a time
