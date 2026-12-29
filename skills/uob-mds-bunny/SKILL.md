@@ -11,7 +11,7 @@ A low poly, rigged and animated model: 5,392 triangles, 47 bones, 17 animations 
 
 1. **Use the model as it is.** Load [assets/UOB_Bunny.glb](assets/UOB_Bunny.glb); don't rebuild Bunny from primitives.
 2. **Dialogue rules come first.** `uob-mds-standards` (references/dialogue.md) decides how Bunny talks: a portrait in the dialogue box, not a 3D guide walking around. This skill supplies what the portrait shows.
-3. **Flat cel shading, neutral light.** One light tone and one shadow tone, no shine on the goggles.
+3. **Flat cel shading, neutral light.** One light tone and one shadow tone, no shine on the goggles. Each part has its own colour gradient in the texture; the list is `GRAD` in `build_bunny.py`.
 4. **Rounded face shapes.** Eyes and mouth never have sharp corners.
 5. **Change the script, not the models.** `build_bunny.py` overwrites every model file.
 

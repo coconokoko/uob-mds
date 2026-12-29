@@ -32,9 +32,24 @@ tex = np.ones((SIZE, SIZE, 4)); CW, CH = SIZE//GRID, int(SIZE*PART)//GRID
 for i, k in enumerate(KEYS): tex[i//GRID*CH:(i//GRID+1)*CH, i % GRID*CW:(i % GRID+1)*CW, :3] = hx(PAL[k])
 for r_ in range(4, GRID):
     tex[r_*CH:(r_+1)*CH, :, :3] = [ramp(LENS, x/(SIZE-1)) if r_ == 7 else [min(1, v*(1.14, 1, .84)[r_-4]) for v in ramp(SCARF, x/(SIZE-1))] for x in range(SIZE)]
+# one gradient per part: colours from the low end to the high end of its direction (z: up, x: from the body outwards)
+GRAD = dict(HEAD=('z', 'C6D1FB', 'EDF0FE', 'FFFFFF'), EAR=('z', 'FFFFFF', 'ECEFFF', 'B4C3FF'), COLLAR=('z', 'CFD8FC', 'FFFFFF'),
+  COAT=('z', '2A35C4', '2F52E4', '3F7CF8'), SLEEVE=('x', '3D78F6', '2F52E4', '2A35C4'), PANTS=('z', '3F7CF8', '2F52E4', '2A35C4'),
+  BELT=('z', '181F55', '313F92'), ZIP=('z', '313F92', '181F55'), GLOVE=('x', 'FFFFFF', 'F1F3FF', 'BCC9FD'), SHOE=('z', 'B9C7FC', 'ECEFFE', 'FFFFFF'),
+  VISOR=('z', '27318A', '11163F', '0B0F2C'), EYES=('z', '10D2FF', '00F2FF', '7CFCFF'), FRAME=('z', '2533B8', '2F52E4', '5A8BFF'))
+SPAN = dict(COAT=(.76, 1.243))  # the coat's front is painted, so its range is fixed; the others follow the size of the part
+def part_of(k, bone, mesh):     # colour key and strongest bone -> part
+    if mesh == 'UOB_Bunny_Goggles': return 'FRAME' if k == 'B1' else None
+    if mesh == 'UOB_Bunny_Face': return {'V1': 'VISOR', 'CY': 'EYES'}.get(k)
+    if mesh != 'UOB_Bunny_Body': return None
+    b = bone.split('_')[0]
+    if k == 'W0': return 'HEAD' if b == 'Head' else 'EAR' if b[:3] == 'Ear' else 'COLLAR' if b == 'Chest' else 'SHOE' if b == 'Foot' else 'GLOVE'
+    if k == 'B1': return 'SLEEVE' if b in ('UpperArm', 'Forearm') else 'PANTS' if b in ('Thigh', 'Shin') else 'COAT'
+    if k == 'N0': return 'BELT' if b == 'Hips' else 'ZIP'
+def grad_at(part, co): return abs(co.x) if GRAD[part][0] == 'x' else co.z
 # the front of the coat, drawn in reference-image pixels: AX0..AX1 across, AY1 (bottom) to AY0 (top)
 AX0, AX1, AY0, AY1 = 440, 810, 670, 910
-def art_uv(co, back=0): return (.5*back+.5*(co.x/U+625-AX0)/(AX1-AX0), PART+(1-PART)*(AY1-(1235-co.z/U))/(AY1-AY0))
+def art_uv(co): return (max(.002, min(.498, .5*(co.x/U+625-AX0)/(AX1-AX0))), min(.998, PART+(1-PART)*(AY1-(1235-co.z/U))/(AY1-AY0)))
 def paint(rows, col, side=0, ss=4):     # fill the shape between rows of (left, right) points, with smooth edges
     P = [a for a, b in rows]+[b for a, b in reversed(rows)]; h = SIZE-int(SIZE*PART); n = len(P); w = SIZE//2
     gx = AX0+(np.arange(w*ss)+.5)/(w*ss)*(AX1-AX0); gy = AY1-(np.arange(h*ss)+.5)/(h*ss)*(AY1-AY0); ins = np.zeros((h*ss, w*ss), bool)
@@ -43,16 +58,19 @@ def paint(rows, col, side=0, ss=4):     # fill the shape between rows of (left, 
         if y0 == y1: continue
         q = np.nonzero((gy > min(y0, y1)) & (gy <= max(y0, y1)))[0]; ins[q] ^= gx[None, :] < (x0+(gy[q]-y0)*(x1-x0)/(y1-y0))[:, None]
     a = ins.reshape(h, ss, w, ss).mean((1, 3))[..., None]; t = tex[SIZE-h:, side*w:(side+1)*w, :3]; t[:] = t*(1-a)+np.array(hx(col))*a
-tex[int(SIZE*PART):, :, :3] = hx(PAL['B1'])
+G0, GH = int(SIZE*PART), (SIZE-int(SIZE*PART))//len(GRAD)        # the coat's front on the left, a row for each gradient on the right
+for y in range(G0, SIZE): tex[y, :SIZE//2, :3] = ramp(GRAD['COAT'][1:], ((1235-AY1+(y+.5-G0)/(SIZE-G0)*(AY1-AY0))*U-SPAN['COAT'][0])/(SPAN['COAT'][1]-SPAN['COAT'][0]))
+for i, g in enumerate(GRAD.values()):
+    tex[G0+i*GH:G0+(i+1)*GH if i < len(GRAD)-1 else SIZE, SIZE//2:, :3] = [ramp(g[1:], (x/(SIZE//2-1)-.01)/.98) for x in range(SIZE//2)]
 paint([((612, y), (638, y)) for y in (906, 725)], PAL['W0'])
-for m, side in ((0, 0), (1, 0), (0, 1), (1, 1)):
+for m, side in ((0, 0), (1, 0)):
     q = lambda a, b, m=m: ((a, b) if not m else (1250-a, b))
     paint([(q(669, 906), q(692, 906)), (q(669, 823), q(692, 834)), (q(711, 781), q(719, 809))], PAL['W0'], side)
     paint([(q(675, 906), q(686, 906)), (q(675, 826), q(686, 831)), (q(708, 792), q(712, 806))], PAL['GR'], side)
 img = bpy.data.images.new('UOB_Bunny_Palette', SIZE, SIZE); img.pixels = tex.ravel().tolist()
 img.filepath_raw = os.path.join(OUT, 'UOB_Bunny_Palette.png'); img.file_format = 'PNG'; img.save(); img.pack()
 def uv_of(k, co=None):
-    if k in ('ART', 'ARTB'): return art_uv(co, k == 'ARTB')
+    if k == 'ART': return art_uv(co)
     if isinstance(k, tuple): return (max(.004, min(.996, k[1](co))), (k[0]+.5)/GRID*PART)     # (gradient row, position fn)
     i = KEYS.index(k); return ((i % GRID+.5)/GRID, (i//GRID+.5)/GRID*PART)
 def material(name, glow):
@@ -90,7 +108,20 @@ class Mesh:
         for p in me.polygons:
             p.use_smooth = True
             for l in p.loop_indices: uv.data[l].uv = uv_of(s.c[p.index], me.vertices[me.loops[l].vertex_index].co)
-        bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); kind = lambda k: 'B1' if k in ('ART', 'ARTB') else k if isinstance(k, str) else k[0]
+        parts = {}
+        for p in me.polygons:
+            sums = {}
+            for i in p.vertices:
+                for b, x in s.w[i].items(): sums[b] = sums.get(b, 0)+x
+            g = part_of(s.c[p.index], max(sums, key=sums.get), name)
+            if g: parts.setdefault(g, []).append(p)
+        for g, ps in parts.items():
+            at = [grad_at(g, me.vertices[i].co) for p in ps for i in p.vertices]; lo, hi = SPAN.get(g, (min(at), max(at))); row = list(GRAD).index(g)
+            for p in ps:
+                for l in p.loop_indices:
+                    t = max(0, min(1, (grad_at(g, me.vertices[me.loops[l].vertex_index].co)-lo)/(hi-lo)))
+                    uv.data[l].uv = (.5+.5*(.01+.98*t), (G0+(row+.5)*GH)/SIZE)
+        bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); kind = lambda k: 'B1' if k == 'ART' else k if isinstance(k, str) else k[0]
         for e in bm.edges:                                      # crease where the colour changes or the angle is steep
             q = e.link_faces; e.smooth = len(q) == 2 and kind(s.c[q[0].index]) == kind(s.c[q[1].index]) and e.calc_face_angle(0) < rad(crease)
         bm.to_mesh(me); bm.free()
@@ -235,7 +266,7 @@ for sd, s in ((1, 'L'), (-1, 'R')):
 
 # ---------------------------------------------------------------- torso
 def spine_w(co): k = max(0, min(1, (co.z-.78)/.18)); return {'Hips': 1-k, 'Chest': k}
-jv, jf = lathe([(.405, .76), (.380, .90), (.345, 1.00), (.288, 1.13), (.24, 1.22)], 20, lambda c, n: 'ART' if n.y < 0 else 'ARTB', spine_w, oval=.80, stag=False)
+jv, jf = lathe([(.405, .76), (.380, .90), (.345, 1.00), (.288, 1.13), (.24, 1.22)], 20, lambda c, n: 'ART' if n.y < 0 else 'B1', spine_w, oval=.80, stag=False)
 jk = BVHTree.FromPolygons(jv, jf); JT = V((0, .1, .95))
 lathe([(.385, .652), (.423, .658), (.423, .818), (.385, .824)], 20, NV, 'Hips', oval=.79, stag=False)
 lathe([(.290, 1.140), (.334, 1.158), (.345, 1.215), (.332, 1.272), (.285, 1.294)], 20, WH, 'Chest', oval=.80, stag=False)
