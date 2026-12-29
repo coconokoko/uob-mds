@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>UOB bunny low poly model</title>
-<meta name="claude:search" content="Interactive 3D viewer for a rigged low poly bunny mascot with blue goggles, a dark visor face and a pixel scarf. Drag to turn it, switch between seventeen animations and poses, recolour the gradient on each part with colour pickers and sliders, save the recoloured model, and show the plain polygon mesh, wireframe or bones. Flat cel shading with neutral light on a plain grey full-screen stage; a character turntable or model viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for three rigged low poly bunnies: a mascot with blue goggles, a dark visor face and a pixel scarf, and two plain-faced citizens, an adult and a child. Pick a character, drag to turn it, switch between seventeen animations and poses, recolour the gradient on each part with colour pickers and sliders, save the recoloured model, and show the plain polygon mesh, wireframe or bones. Flat cel shading with neutral light on a plain grey full-screen stage; a character turntable or model viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@600;700&display=swap">
 <style>
@@ -36,12 +36,12 @@ label.s{display:grid;grid-template-columns:1fr auto;font-size:15px}label.s input
 #grad hr{width:100%;margin:2px 0;border:0;border-top:2px solid #4a4a4a}
 @media(min-width:601px){body.g{padding-right:320px}}
 @media(max-width:600px){body.g nav{display:none}#grad{position:static;width:auto;height:50dvh;padding:12px 16px;gap:10px}#grad button{font-size:14px}}
-@media(max-width:600px){button{padding:0;font-size:12.5px;letter-spacing:-.01em}nav{gap:8px;padding:10px;flex-direction:column}nav div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#view{grid-template-columns:repeat(4,minmax(0,1fr))}h1{font-size:28px}header{left:16px;top:12px}}
+@media(max-width:600px){button{padding:0;font-size:12.5px;letter-spacing:-.01em}nav{gap:8px;padding:10px;flex-direction:column}nav div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#view{grid-template-columns:repeat(4,minmax(0,1fr))}#cast{grid-template-columns:repeat(3,minmax(0,1fr))}h1{font-size:28px}header{left:16px;top:12px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head><body>
-<main><header><h1>UOB bunny</h1><p id="stats">Loading</p><p style="max-width:19rem">Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move</p></header><canvas id="c" aria-label="3D model of the bunny"></canvas><div id="msg" role="status">Loading model…</div></main>
-<nav><div id="anims" role="group" aria-label="Animation"></div><div id="view" role="group" aria-label="Display"></div></nav>
+<main><header><h1 id="who">UOB bunny</h1><p id="stats">Loading</p><p style="max-width:19rem">Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move</p></header><canvas id="c" aria-label="3D model of the bunny"></canvas><div id="msg" role="status">Loading model…</div></main>
+<nav><div id="cast" role="group" aria-label="Character"></div><div id="anims" role="group" aria-label="Animation"></div><div id="view" role="group" aria-label="Display"></div></nav>
 <aside id="grad" aria-label="Gradient controls" hidden>
 <div class="row"><h2>Gradient</h2><button id="g-close" style="flex:none;padding:0 16px">Close</button></div>
 <label>Part, or click it on the bunny<select id="g-part"></select></label>
@@ -65,13 +65,20 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const $ = id => document.getElementById(id), canvas = $('c');
 window.createImageBitmap = undefined;           // makes the loader read the palette through <img>, which the page allows
+// high: how tall the character stands, against the bunny; it sets the first view
+const CAST = { bunny: { label: 'Bunny', title: 'UOB bunny', file: 'UOB_Bunny', high: 1 }, adult: { label: 'Adult citizen', title: 'Adult citizen', file: 'UOB_Citizen_Adult', high: 1.13 }, child: { label: 'Child citizen', title: 'Child citizen', file: 'UOB_Citizen_Child', high: .72 } };
+let renderer, stop, busy = false;
+async function start(id, keep = {}) {
+  if (busy) return; busy = true; stop?.(); const C = CAST[id], over = new AbortController(), msg = $('msg'); msg.hidden = false; msg.textContent = 'Loading model…';
+  for (const e of ['anims', 'view', 'g-part', 'g-cols']) $(e).replaceChildren(); $('who').textContent = C.title; $('g-text').hidden = true;
+  for (const b of $('cast').children) b.setAttribute('aria-pressed', b.dataset.id === id);
 try {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer ??= new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#6f6f6f');
-  const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.set(-2.0, 1.9, 8.2);
-  const orbit = new OrbitControls(cam, canvas); orbit.target.set(.08, 1.47, 0);
+  const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.set(-2.0 * C.high, 1.9 * C.high, 8.2 * C.high);
+  const orbit = new OrbitControls(cam, canvas); orbit.target.set(.08, 1.47 * C.high, 0);
   orbit.enableDamping = true; orbit.enablePan = true; orbit.minDistance = 1.2; orbit.maxDistance = 14; orbit.maxPolarAngle = 1.75; orbit.saveState();
   const near = new THREE.Vector3(-2.5, 0, -2.5), far = new THREE.Vector3(2.5, 3.2, 2.5), kept = new THREE.Vector3();
   orbit.addEventListener('change', () => { kept.copy(orbit.target).clamp(near, far).sub(orbit.target); if (kept.lengthSq() > 1e-9) { orbit.target.add(kept); cam.position.add(kept); } });      // panning stops before the bunny is lost
@@ -90,9 +97,9 @@ try {
     o.material = glow ? new THREE.MeshBasicMaterial({ map: m.map }) : new THREE.MeshToonMaterial({ map: m.map, gradientMap: o.name === 'UOB_Bunny_Goggles' ? rampGoggles : ramp, shadowSide: THREE.FrontSide }); o.material.name = m.name;
     o.castShadow = o.receiveShadow = !glow;
   });
-  const gltf = await new GLTFLoader().loadAsync('UOB_Bunny.glb');
+  const gltf = await new GLTFLoader().loadAsync(C.file + '.glb');
   scene.add(gltf.scene); cel(gltf.scene);
-  const ledge = (await new GLTFLoader().loadAsync('UOB_Bunny_Ledge.glb')).scene; cel(ledge); ledge.visible = false; scene.add(ledge);
+  const ledge = (await new GLTFLoader().loadAsync(C.file + '_Ledge.glb')).scene; cel(ledge); ledge.visible = false; scene.add(ledge);
   // mesh view: plain grey, one flat tone per polygon, with the mesh lines drawn on top
   const clay = new THREE.MeshLambertMaterial({ color: '#c4c6ca', flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const lines = new THREE.MeshBasicMaterial({ color: '#1b1e24', wireframe: true, transparent: true, opacity: .5 }), parts = [];
@@ -106,8 +113,8 @@ try {
   for (const o of parts) o.add(o.userData.lines);
   const meshView = v => parts.forEach(o => { o.material = v ? clay : o.userData.cel; o.userData.lines.visible = v; o.receiveShadow = !v && o.userData.lit; });
   // ---- gradients: the texture is redrawn here, with the same layout and the same colour maths as build_bunny.py
-  const DEF = await (await fetch('UOB_Bunny_Gradients.json')).json(), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'uob-bunny-gradients-' + [...JSON.stringify(DEF)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);      // edits belong to the colours they were made on
-  const PARTS = Object.keys(DEF).filter(k => k !== 'ALL'), ROWS = ['HEAD', 'EAR', 'COLLAR', 'COAT', 'SLEEVE', 'PANTS', 'BELT', 'ZIP', 'GLOVE', 'SHOE', 'VISOR', 'EYES', 'FRAME'];
+  const DEF = await (await fetch(C.file + '_Gradients.json')).json(), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'uob-bunny-gradients-' + [...JSON.stringify(DEF)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);      // edits belong to the colours they were made on
+  const PARTS = Object.keys(DEF).filter(k => DEF[k].colors), ROWS = ['HEAD', 'EAR', 'COLLAR', 'COAT', 'SLEEVE', 'PANTS', 'BELT', 'ZIP', 'GLOVE', 'SHOE', 'VISOR', 'EYES', 'FRAME'];
   const L = copy(DEF), knobs = ['colors', 'middle', 'strength'], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const changes = () => { const o = {}; if (L.ALL !== DEF.ALL) o.ALL = L.ALL; for (const p of PARTS) if (knobs.some(k => !same(L[p][k], DEF[p][k]))) o[p] = Object.fromEntries(knobs.map(k => [k, L[p][k]])); return o; };
   const num = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
@@ -131,8 +138,7 @@ try {
   const shape = (pts, c) => { g2.fillStyle = c; g2.beginPath(); for (const [x, y] of pts) g2.lineTo((x - 440) / 370 * W / 2, (y - 670) / 240 * ART); g2.fill(); };
   function coat() {
     const y = z => ART - (z / U - 325) / 240 * ART; fill('COAT', 0, y(.76), 0, y(1.243), 0, 0, W / 2, ART);
-    shape([[612, 725], [638, 725], [638, 906], [612, 906]], '#f6f6f5');
-    for (const m of [x => x, x => 1250 - x]) for (const [c, q] of [['#f6f6f5', [[669, 906], [669, 823], [711, 781], [719, 809], [692, 834], [692, 906]]], ['#b8b8b8', [[675, 906], [675, 826], [708, 792], [712, 806], [686, 831], [686, 906]]]]) shape(q.map(([a, b]) => [m(a), b]), c);
+    for (const [c, q] of DEF.ART) shape(q, c);
   }
   function draw(p) {
     if (p === 'LENS') fill(p, 0, 0, W, 0, 0, W - 8 * CH, W, CH);
@@ -141,7 +147,7 @@ try {
     map.needsUpdate = true;
   }
   const todo = new Set(PARTS.filter(p => L.ALL !== DEF.ALL || changes()[p])), redraw = () => { todo.forEach(draw); todo.clear(); }; redraw();
-  let part = 'HEAD', saveSoon;
+  let part = L[keep.part] ? keep.part : 'HEAD', saveSoon;
   const pct = v => Math.round(v * 100) + '%', note = t => $('g-note').textContent = t;
   function show() {
     const g = L[part]; $('g-part').value = part; $('g-from').textContent = g.start; $('g-to').textContent = g.end;
@@ -168,12 +174,12 @@ try {
   $('g-reset').onclick = () => { L[part] = copy(DEF[part]); edited(); };
   $('g-resetall').onclick = () => { Object.assign(L, copy(DEF)); edited(true); };
   $('g-copy').onclick = async () => {
-    const t = JSON.stringify(changes()); if (t === '{}') return note('Nothing is changed yet.');
+    const o = changes(), t = JSON.stringify({ character: C.file, ...o }); if (!Object.keys(o).length) return note('Nothing is changed yet.');
     try { await navigator.clipboard.writeText(t); note('Copied. Paste it to Claude to build it into every file.'); } catch { $('g-text').hidden = false; $('g-text').value = t; $('g-text').select(); note('Copy the text below and paste it to Claude.'); }
   };
   const png = () => new Promise((ok, no) => { redraw(); sheet.toBlob(b => b ? ok(b) : no(new Error('no image')), 'image/png'); });
   async function model() {        // the original file with only its picture swapped
-    const src = new Uint8Array(await (await fetch('UOB_Bunny.glb')).arrayBuffer()), pic = new Uint8Array(await (await png()).arrayBuffer()), dv = new DataView(src.buffer);
+    const src = new Uint8Array(await (await fetch(C.file + '.glb')).arrayBuffer()), pic = new Uint8Array(await (await png()).arrayBuffer()), dv = new DataView(src.buffer);
     const jl = dv.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(src.subarray(20, 20 + jl))), bin = src.subarray(28 + jl, 28 + jl + dv.getUint32(20 + jl, true)), at = Math.ceil(bin.length / 4) * 4;
     j.images[0].bufferView = j.bufferViews.push({ buffer: 0, byteOffset: at, byteLength: pic.length }) - 1; j.buffers[0].byteLength = at + pic.length;
     let txt = new TextEncoder().encode(JSON.stringify(j)); const jn = Math.ceil(txt.length / 4) * 4, bn = Math.ceil((at + pic.length) / 4) * 4, out = new Uint8Array(28 + jn + bn), o = new DataView(out.buffer);
@@ -185,7 +191,7 @@ try {
   (window.claude?.use ? window.claude.use('downloads') : Promise.resolve(link)).then(d => {
     if (!d) return; $('g-saves').hidden = false;
     const save = (id, filename, make) => $(id).onclick = async () => { note('Preparing the file…'); try { await d.save({ filename, data: await make() }); note(filename + ' is ready.'); } catch { note('The file was not saved. You can still copy the settings.'); } };
-    save('g-glb', 'UOB_Bunny.glb', model); save('g-png', 'UOB_Bunny_Palette.png', png);
+    save('g-glb', C.file + '.glb', model); save('g-png', C.file + '_Palette.png', png);
   }).catch(() => {});
   const mats = new Set([clay]); let tris = 0, bones = 0;
   gltf.scene.traverse(o => { if (o.isMesh && o.material !== lines) { mats.add(o.material); o.frustumCulled = false; tris += o.geometry.index.count / 3; } if (o.isBone) bones++; });
@@ -217,24 +223,24 @@ try {
   toggle('Wireframe', false, v => mats.forEach(m => m.wireframe = v));
   toggle('Bones', false, v => { helper.visible = v; mats.forEach(m => { m.transparent = v; m.opacity = v ? .25 : 1; m.depthWrite = !v; m.needsUpdate = true; }); });
   const goggles = gltf.scene.getObjectByName('UOB_Bunny_Goggles');
-  toggle('Goggles', true, v => goggles.visible = v);
+  if (goggles) toggle('Goggles', true, v => goggles.visible = v);
   const panel = v => { $('grad').hidden = !v; document.body.classList.toggle('g', v); opener.setAttribute('aria-pressed', v); if (v) show(); };
   const opener = button($('view'), 'Gradient', false, () => panel($('grad').hidden)); $('g-close').onclick = () => { panel(false); opener.focus(); };
   // a click on the bunny picks that part
-  let down; const ray = new THREE.Raycaster(); canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+  let down; const ray = new THREE.Raycaster(); canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY], { signal: over.signal });
   canvas.addEventListener('pointerup', e => {
     if ($('grad').hidden || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
     const b = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam);
     const own = parts.filter(o => o.isSkinnedMesh && o.visible); own.forEach(o => o.computeBoundingSphere());
     const hit = ray.intersectObjects(own, false)[0]; if (!hit) return; const { x, y } = hit.uv, r = Math.floor((1 - y) * 32);
     const p = y < .75 ? x < .5 ? 'COAT' : ROWS[Math.min(ROWS.length - 1, Math.floor((.75 - y) * W / GH))] : r === 7 ? 'LENS' : r > 3 ? 'SCARF' : hit.object.name.includes('Goggles') ? 'FRAME' : hit.object.name.includes('Face') ? 'VISOR' : 'HEAD';
-    part = p; show();
-  });
+    if (L[p]) part = p; show();
+  }, { signal: over.signal });
   button($('view'), 'Move light', false, () => { sunAt += Math.PI / 4; aim(); }).removeAttribute('aria-pressed');
   button($('view'), 'Reset view', false, () => { const d = orbit.enableDamping; orbit.enableDamping = false; orbit.update(); orbit.reset(); orbit.enableDamping = d; }).removeAttribute('aria-pressed');
   toggle('Pause', still, v => mixer.timeScale = v ? 0 : 1); if (still) mixer.timeScale = 0;
-  play('TPose'); if (still) mixer.setTime(1.4), mixer.timeScale = 0;
-  $('msg').remove();
+  play(keep.name || 'TPose'); if (keep.panel) panel(true); if (still) mixer.setTime(1.4), mixer.timeScale = 0;
+  msg.hidden = true;
   function size() {
     const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
     renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 2 * Math.atan(Math.tan(.2443) * Math.min(1.5, Math.max(1, .95 * h / w))) * 57.3 : 28; cam.updateProjectionMatrix();
@@ -242,6 +248,12 @@ try {
   const watch = new ResizeObserver(size); watch.observe(canvas.parentElement); size();
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => { mixer.update(Math.min(clock.getDelta(), .1)); orbit.update(); redraw(); renderer.render(scene, cam); });
-  window.viewer = { redraw, sheet, mixer, play, cam, orbit, renderer, scene };
-} catch (e) { $('msg').textContent = 'The 3D viewer could not start: ' + e.message; }
+  stop = () => { renderer.setAnimationLoop(null); over.abort(); watch.disconnect(); orbit.dispose(); mixer.stopAllAction(); clearTimeout(saveSoon); scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); sun.shadow.map?.dispose(); };
+  start.state = () => ({ name, part, panel: !$('grad').hidden });
+  window.viewer = { id, parts, redraw, sheet, mixer, play, cam, orbit, renderer, scene };
+} catch (e) { msg.textContent = 'The 3D viewer could not start: ' + e.message; }
+  busy = false;
+}
+for (const [id, c] of Object.entries(CAST)) { const b = document.createElement('button'); b.textContent = c.label; b.dataset.id = id; b.onclick = () => { if (!busy && window.viewer?.id !== id) start(id, start.state?.()); }; $('cast').append(b); }
+start('bunny');
 </script></body></html>

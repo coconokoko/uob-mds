@@ -5,6 +5,7 @@ Each entry records a decision checkpoint: what the standard says now, and why. N
 ## 0.8.0 · 2026-12-29
 
 - **Bunny model:** new skill `uob-mds-bunny` with the rigged 3D mascot, 17 animations, face controls, a viewer and an animation for each dialogue mood, including `Talk` and `Sad`. *Why:* every submodule's dialogue should use the same Bunny.
+- **Bunny citizens:** an adult and a child in the same skill, with Bunny's animations and face controls. *Why:* the people Bunny meets should look like the same family without being mistaken for the mascot.
 - **Not yet set:** lip sync matched to the words, and whether the portrait is live 3D or images.
 
 ## 0.7.0 · 2026-12-28

@@ -1,12 +1,17 @@
 """Builds the low poly UOB bunny from the T-pose reference: mesh, palette, rig, face shapes, animations, exports.
 Run:  python build_bunny.py   (needs `pip install bpy`), or run inside Blender 5.x.
 Positions are read off the 1250 px reference image: X(px), Z(px)."""
-import bpy, bmesh, math, os, json, struct
+import bpy, bmesh, math, os, sys, json, struct
 import numpy as np
 from math import sin, cos, pi, radians as rad
 from mathutils import Vector as V, Matrix, Euler
 from mathutils.bvhtree import BVHTree
 OUT = os.path.dirname(os.path.abspath(__file__))
+# python build_bunny.py builds the mascot; python build_bunny.py adult / child builds a citizen: same rig and clips, no dark face, goggles, scarf or UOB marks
+WHO = next((a for a in sys.argv[1:] if a in ('adult', 'child')), 'mascot'); CIT = WHO != 'mascot'
+NAME = {'mascot': 'UOB_Bunny', 'adult': 'UOB_Citizen_Adult', 'child': 'UOB_Citizen_Child'}[WHO]
+# size against the mascot: head, torso height, body width, leg length, arm length, sleeve thickness, hands, feet
+SZ = dict(zip(('head', 'torso', 'wide', 'leg', 'arm', 'sleeve', 'hand', 'foot'), {'mascot': (1,)*8, 'adult': (.86, 1.20, .94, 1.75, 1.26, .92, .98, .96), 'child': (.76, .62, .68, .62, .78, .70, .70, .70)}[WHO]))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene; scene.render.fps = 30
 U = .0022
@@ -34,37 +39,53 @@ GRAD = dict(HEAD=('z', 'C6D1FB', 'EDF0FE', 'FFFFFF'), EAR=('z', 'FFFFFF', 'ECEFF
   COAT=('z', '2A35C4', '2F52E4', '3F7CF8'), SLEEVE=('x', '3D78F6', '2F52E4', '2A35C4'), PANTS=('z', '3F7CF8', '2F52E4', '2A35C4'),
   BELT=('z', '181F55', '313F92'), ZIP=('z', '313F92', '181F55'), GLOVE=('x', 'FFFFFF', 'F1F3FF', 'BCC9FD'), SHOE=('z', 'B9C7FC', 'ECEFFE', 'FFFFFF'),
   VISOR=('z', '27318A', '11163F', '0B0F2C'), EYES=('z', '10D2FF', '00F2FF', '7CFCFF'), FRAME=('z', '2533B8', '2F52E4', '5A8BFF'))
+if CIT: GRAD.update(HEAD=('z', 'FFFFFF', 'FFFFFF'), EAR=('z', 'FFFFFF', 'FFFFFF'), GLOVE=('x', 'EBF1FF', 'FFFFFF'), EYES=('z', '1B2350', '2A356F'), VISOR=('z', 'F0748C', 'FF9DAF'))
+if WHO == 'adult': GRAD.update(COAT=('z', '157F92', '2BB0B4', '62D3C6'), SLEEVE=('x', '4FC6BF', '2BB0B4', '157F92'), COLLAR=('z', '12687C', '1A8496'), BELT=('z', '105A6E', '17788C'), PANTS=('z', '4A5A92', '2C3768'), SHOE=('z', 'C9D3EE', 'FFFFFF'))
+if WHO == 'child': GRAD.update(COAT=('z', 'F79A1C', 'FFBE35', 'FFDC6E'), SLEEVE=('x', 'FFD35A', 'FFBE35', 'F79A1C'), COLLAR=('z', 'EF8A14', 'FFAE2B'), BELT=('z', 'E27C10', 'F5981F'), PANTS=('z', '6C95F0', '3F66CC'), SHOE=('z', 'E2503C', 'FF8369'))
 # UOB_Bunny_Gradients.json holds the current colours and is read back here: paste the viewer's "Copy settings" into it and rebuild. Delete it to go back to the colours above.
 GINFO = dict(HEAD=('Head', 'Chin', 'Top'), EAR=('Ears', 'Base', 'Tip'), VISOR=('Dark face', 'Bottom', 'Top'), EYES=('Eyes and mouth', 'Mouth', 'Top of eyes'), FRAME=('Goggles frame', 'Bottom', 'Top'),
   LENS=('Goggles lenses', 'Start', 'End'), SCARF=('Scarf', 'Neck', 'Tip'), COLLAR=('Collar', 'Bottom', 'Top'), COAT=('Coat', 'Hem', 'Shoulders'), SLEEVE=('Sleeves', 'Shoulder', 'Cuff'),
   ZIP=('Zipper piece', 'Bottom', 'Top'), BELT=('Coat hem band', 'Bottom', 'Top'), PANTS=('Trousers', 'Ankles', 'Top'), GLOVE=('Gloves', 'Cuff', 'Fingertips'), SHOE=('Shoes', 'Sole', 'Top'))
-GFILE = os.path.join(OUT, 'UOB_Bunny_Gradients.json'); given = json.load(open(GFILE)) if os.path.exists(GFILE) else {}
+if CIT:
+    for g in ('FRAME', 'LENS', 'SCARF', 'ZIP'): del GINFO[g]
+    GINFO.update(VISOR=('Nose', 'Bottom', 'Top'), BELT=('Hem band and cuffs', 'Bottom', 'Top'), GLOVE=('Hands', 'Wrist', 'Fingertips'))
+GFILE = os.path.join(OUT, NAME+'_Gradients.json'); given = json.load(open(GFILE)) if os.path.exists(GFILE) else {}
 LOOK = {'ALL': given.get('ALL', 1)}
 for g, (n_, a_, b_) in GINFO.items():
     c_ = SCARF if g == 'SCARF' else LENS if g == 'LENS' else GRAD[g][1:]; w = given.get(g, {})
     LOOK[g] = dict(name=n_, start=a_, end=b_, colors=w.get('colors', ['#'+h for h in c_]), middle=w.get('middle', .5), strength=w.get('strength', 1))
+# what is drawn on the front of the coat: (colour, corner points in reference-image pixels)
+if WHO == 'mascot':
+    ART = [('F6F6F5', [(612, 906), (612, 725), (638, 725), (638, 906)])]
+    for m in (0, 1):
+        for c, q in (('F6F6F5', [(669, 906), (669, 823), (711, 781), (719, 809), (692, 834), (692, 906)]), ('B8B8B8', [(675, 906), (675, 826), (708, 792), (712, 806), (686, 831), (686, 906)])): ART.append((c, [(1250-x if m else x, y) for x, y in q]))
+else:
+    ring_ = lambda x, y, r: [(round(x+r*cos(pi*k/10), 2), round(y+r*sin(pi*k/10), 2)) for k in range(20)]
+    if WHO == 'adult': ART = [('157F92', [(613, 908), (613, 672), (637, 672), (637, 908)])]+[('F6F6F5', ring_(625, y, 6.5)) for y in (722, 762, 802)]+[('157F92', [(664, 744), (706, 744), (706, 772), (685, 784), (664, 772)]), ('62D3C6', [(664, 744), (706, 744), (706, 750), (664, 750)])]
+    else: ART = [('EF8A14', [(573, 908), (573, 826), (597, 786), (653, 786), (677, 826), (677, 908)]), ('FFDC6E', [(597, 786), (653, 786), (655.5, 790), (594.5, 790)])]+[('F6F6F5', q) for x in (607, 643) for q in ([(x-3, 672), (x+3, 672), (x+3, 738), (x-3, 738)], ring_(x, 740, 5))]
+LOOK['ART'] = [['#'+c, p] for c, p in ART]
 json.dump(LOOK, open(GFILE, 'w'), indent=1)
 def shade(part, t):             # colour at t (0..1); middle: where the halfway colour sits; strength: 0 is one flat colour, 1 as picked, 2 twice the contrast
     g = LOOK[part]; m = g['middle']; k = g['strength']*LOOK['ALL']; C = [hx(c.lstrip('#')) for c in g['colors']]; mean = [sum(q)/len(C) for q in zip(*C)]
     t = max(0, min(1, t)); t = .5*t/m if t < m else .5+.5*(t-m)/(1-m); t *= len(C)-1; i = min(int(t), len(C)-2)
     C = [[max(0, min(1, a+(v-a)*k)) for v, a in zip(c, mean)] for c in C]; return [p+(q-p)*(t-i) for p, q in zip(C[i], C[i+1])]
-for r_ in range(4, GRID):
+for r_ in range(4, GRID) if not CIT else ():
     tex[r_*CH:(r_+1)*CH, :, :3] = [shade('LENS', x/(SIZE-1)) if r_ == 7 else [min(1, v*(1.14, 1, .84)[r_-4]) for v in shade('SCARF', x/(SIZE-1))] for x in range(SIZE)]
 SPAN = dict(COAT=(.76, 1.243))  # the coat's front is painted, so its range is fixed; the others follow the size of the part
 def part_of(k, bone, mesh):     # colour key and strongest bone -> part
-    if mesh == 'UOB_Bunny_Goggles': return 'FRAME' if k == 'B1' else None
-    if mesh == 'UOB_Bunny_Face': return {'V1': 'VISOR', 'CY': 'EYES'}.get(k)
-    if mesh != 'UOB_Bunny_Body': return None
+    if mesh == NAME+'_Goggles': return 'FRAME' if k == 'B1' else None
+    if mesh == NAME+'_Face': return {'V1': 'VISOR', 'CY': 'EYES'}.get(k)
+    if mesh != NAME+'_Body': return None
     b = bone.split('_')[0]
     if k == 'W0': return 'HEAD' if b == 'Head' else 'EAR' if b[:3] == 'Ear' else 'COLLAR' if b == 'Chest' else 'SHOE' if b == 'Foot' else 'GLOVE'
     if k == 'B1': return 'SLEEVE' if b in ('UpperArm', 'Forearm') else 'PANTS' if b in ('Thigh', 'Shin') else 'COAT'
-    if k == 'N0': return 'BELT' if b == 'Hips' else 'ZIP'
+    if k == 'N0': return 'BELT' if b == 'Hips' or CIT else 'ZIP'
 def grad_at(part, co): return abs(co.x) if GRAD[part][0] == 'x' else co.z
 # the front of the coat, drawn in reference-image pixels: AX0..AX1 across, AY1 (bottom) to AY0 (top)
 AX0, AX1, AY0, AY1 = 440, 810, 670, 910
 def art_uv(co): return (max(.002, min(.498, .5*(co.x/U+625-AX0)/(AX1-AX0))), min(.998, PART+(1-PART)*(AY1-(1235-co.z/U))/(AY1-AY0)))
-def paint(rows, col, side=0, ss=4):     # fill the shape between rows of (left, right) points, with smooth edges
-    P = [a for a, b in rows]+[b for a, b in reversed(rows)]; h = SIZE-int(SIZE*PART); n = len(P); w = SIZE//2
+def paint(P, col, side=0, ss=4):        # fill a shape, with smooth edges
+    h = SIZE-int(SIZE*PART); n = len(P); w = SIZE//2
     gx = AX0+(np.arange(w*ss)+.5)/(w*ss)*(AX1-AX0); gy = AY1-(np.arange(h*ss)+.5)/(h*ss)*(AY1-AY0); ins = np.zeros((h*ss, w*ss), bool)
     for i in range(n):
         (x0, y0), (x1, y1) = P[i], P[(i+1) % n]
@@ -74,14 +95,10 @@ def paint(rows, col, side=0, ss=4):     # fill the shape between rows of (left, 
 G0, GH = int(SIZE*PART), (SIZE-int(SIZE*PART))//len(GRAD)        # the coat's front on the left, a row for each gradient on the right
 for y in range(G0, SIZE): tex[y, :SIZE//2, :3] = shade('COAT', ((1235-AY1+(y+.5-G0)/(SIZE-G0)*(AY1-AY0))*U-SPAN['COAT'][0])/(SPAN['COAT'][1]-SPAN['COAT'][0]))
 for i, g in enumerate(GRAD):
-    tex[G0+i*GH:G0+(i+1)*GH if i < len(GRAD)-1 else SIZE, SIZE//2:, :3] = [shade(g, (x/(SIZE//2-1)-.01)/.98) for x in range(SIZE//2)]
-paint([((612, y), (638, y)) for y in (906, 725)], PAL['W0'])
-for m, side in ((0, 0), (1, 0)):
-    q = lambda a, b, m=m: ((a, b) if not m else (1250-a, b))
-    paint([(q(669, 906), q(692, 906)), (q(669, 823), q(692, 834)), (q(711, 781), q(719, 809))], PAL['W0'], side)
-    paint([(q(675, 906), q(686, 906)), (q(675, 826), q(686, 831)), (q(708, 792), q(712, 806))], PAL['GR'], side)
-img = bpy.data.images.new('UOB_Bunny_Palette', SIZE, SIZE); img.pixels = tex.ravel().tolist()
-img.filepath_raw = os.path.join(OUT, 'UOB_Bunny_Palette.png'); img.file_format = 'PNG'; img.save(); img.pack()
+    tex[G0+i*GH:G0+(i+1)*GH if i < len(GRAD)-1 else SIZE, SIZE//2:, :3] = [shade(g, (x/(SIZE//2-1)-.01)/.98) if g in LOOK else (1, 1, 1) for x in range(SIZE//2)]
+for c, p in ART: paint(p, c)
+img = bpy.data.images.new(NAME+'_Palette', SIZE, SIZE); img.pixels = tex.ravel().tolist()
+img.filepath_raw = os.path.join(OUT, NAME+'_Palette.png'); img.file_format = 'PNG'; img.save(); img.pack()
 def uv_of(k, co=None):
     if k == 'ART': return art_uv(co)
     if isinstance(k, tuple): return (max(.004, min(.996, k[1](co))), (k[0]+.5)/GRID*PART)     # (gradient row, position fn)
@@ -98,7 +115,7 @@ MAT, GLOW = material('Bunny_Palette', 0), material('Bunny_Glow', 1)
 
 # ---------------------------------------------------------------- mesh collector
 class Mesh:
-    def __init__(s): s.v, s.f, s.c, s.w = [], [], [], []
+    def __init__(s): s.v, s.f, s.c, s.w = [], [], [], []; s.at = None      # at: where each point was before it was resized, for the texture
     def add(s, verts, faces, color, weight, face_dir=None):
         """color: key or fn(centroid, normal); weight: bone name or fn(co)->{bone:w};
         face_dir: centre point for open patches, so they face away from it."""
@@ -116,11 +133,12 @@ class Mesh:
             s.c.append(color if isinstance(color, str) else (color[f.index] if not callable(color[f.index]) else color[f.index](f.calc_center_median(), f.normal)) if isinstance(color, list) else color(f.calc_center_median(), f.normal))
         bm.free()
     def build(s, name, mat, crease=58):
+        AT = s.at or s.v
         me = bpy.data.meshes.new(name); me.from_pydata(s.v, [], s.f); me.materials.append(mat)
         uv = me.uv_layers.new(name='UVMap')
         for p in me.polygons:
             p.use_smooth = True
-            for l in p.loop_indices: uv.data[l].uv = uv_of(s.c[p.index], me.vertices[me.loops[l].vertex_index].co)
+            for l in p.loop_indices: uv.data[l].uv = uv_of(s.c[p.index], AT[me.loops[l].vertex_index])
         parts = {}
         for p in me.polygons:
             sums = {}
@@ -129,10 +147,10 @@ class Mesh:
             g = part_of(s.c[p.index], max(sums, key=sums.get), name)
             if g: parts.setdefault(g, []).append(p)
         for g, ps in parts.items():
-            at = [grad_at(g, me.vertices[i].co) for p in ps for i in p.vertices]; lo, hi = SPAN.get(g, (min(at), max(at))); row = list(GRAD).index(g)
+            at = [grad_at(g, AT[i]) for p in ps for i in p.vertices]; lo, hi = SPAN.get(g, (min(at), max(at))); row = list(GRAD).index(g)
             for p in ps:
                 for l in p.loop_indices:
-                    t = max(0, min(1, (grad_at(g, me.vertices[me.loops[l].vertex_index].co)-lo)/(hi-lo)))
+                    t = max(0, min(1, (grad_at(g, AT[me.loops[l].vertex_index])-lo)/(hi-lo)))
                     uv.data[l].uv = (.5+.5*(.01+.98*t), (G0+(row+.5)*GH)/SIZE)
         bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); kind = lambda k: 'B1' if k == 'ART' else k if isinstance(k, str) else k[0]
         for e in bm.edges:                                      # crease where the colour changes or the angle is steep
@@ -210,10 +228,11 @@ def carve():                    # cut the face opening out of the head, with a c
     used = sorted({i for q in F_ for i in q}); mp = {o: i for i, o in enumerate(used)}
     for o in obs: bpy.data.objects.remove(o)
     body.add([P_[i] for i in used], [[mp[i] for i in q] for q in F_], lambda c, nn: ('W4' if nn.z < -.2 else 'W3') if skin.find_nearest(c)[3] > 2e-3 else WH, 'Head')
-carve()
+if CIT: body.add(hv, hf, WH, 'Head')
+else: carve()
 nv = len(vis); R = [[V((x, surf(x, z)+DEPTH, z)) for x, z in scaled(k)] for k in (1.05, .90, .5)]
 vv, vf = loft(R, False, (0, 0)); vv.append(V((0, surf(0, Z(VC[1]))+DEPTH, Z(VC[1])))); vf += [(3*nv, 2*nv+i, 2*nv+(i+1) % nv) for i in range(nv)]
-visor = BVHTree.FromPolygons(vv, vf)
+visor = skin if CIT else BVHTree.FromPolygons(vv, vf)      # what the eyes and mouth are laid on
 
 # goggles: a separate, closed object that rests on the hood. Built on a smooth curve just outside the head.
 GN = 14; GU = .57                                             # points round each lens; metres per radian of wrap
@@ -292,7 +311,7 @@ def decal(rows, off, col):      # rows of (left, right) pixel points laid on the
         g = 1.5 if b[0] > a[0] else -1.5; vs += [p((a[0]-g, a[1]), -.02), p(a, off), p(b, off), p((b[0]+g, b[1]), -.02)]
     n = len(rows); f = [(i*4+j, i*4+j+1, i*4+j+5, i*4+j+4) for i in range(n-1) for j in range(3)]+[(0, 1, 2, 3), tuple((n-1)*4+j for j in range(4))]
     body.add(vs, f, col, spine_w, JT)
-decal([((598, 762), (652, 762)), ((590, 742), (660, 742)), ((586, 692), (664, 692))], .026, NV)
+if not CIT: decal([((598, 762), (652, 762)), ((590, 742), (660, 742)), ((586, 692), (664, 692))], .026, NV)
 
 # ---------------------------------------------------------------- limbs, in a true T-pose
 FN4 = ('Index', 'Middle', 'Ring', 'Pinky')
@@ -323,7 +342,7 @@ for sd, s in ((1, 'L'), (-1, 'R')):
     def aw(co, s=s): k = max(0, min(1, (abs(co.x)-.45)/.10)); return {f'UpperArm_{s}': 1-k, f'Forearm_{s}': k}
     tube([(P3(.14), .096, .096), (P3(.30), .112, .112), (P3(.42), .117, .117), (P3(.54), .116, .116), (P3(.655), .111, .111), (P3(.690), .108, .108), (P3(.720), .098, .098), (P3(.745), .080, .080), (P3(.765), .050, .050)], 12, BL, aw, f)
     # glove, measured from the hand sheet (front view, thumb on the left): HK metres per sheet pixel, 449 = top of the cuff, 302 = middle
-    tube([(P3(.650), .112, .114), (P3(.667), .127, .129), (P3(.765), .127, .129), (P3(.783), .110, .110)], 12, WH, f'Hand_{s}', f)       # the cuff belongs to the glove and turns with the hand
+    tube([(P3(.650), .112, .114), (P3(.667), .127, .129), (P3(.765), .127, .129), (P3(.783), .110, .110)], 12, NV if CIT else WH, f'Hand_{s}', f)       # the cuff belongs to the glove and turns with the hand
     H = lambda x, y, d=0: P3(.868+AS+(449-y)*HK)+f*((302-x)*HK)+n*(d*HK)
     RG = [[P3(x+AS)+f*cos(2*pi*(k+.5)/12)*w+n*sin(2*pi*(k+.5)/12)*t for k in range(12)] for x, w, t in ((.755, .055, .055), (.800, .086, .080), (.850, .098, .086))]
     # one continuous skin: palm, a shared row of knuckles for the four fingers, and an opening in the side for the thumb
@@ -476,7 +495,8 @@ def eyes(w, h, dy=0): return [q for cx in EX for q in oval(cx, EY+dy, w, h)]
 def mouth(mode): return stroke(625, 521.2, 51.2, lambda x: -22.8*(x/51.2)**2, 8.6, 7.4, 25 if mode == 'open' else 0)
 F = [(2*k, 2*k+1, 2*k+3, 2*k+2) for k in range(NP-1)]
 for part in (eye(520.5, 'open'), eye(729.5, 'open'), mouth('')): face.add(part, F, 'CY', 'Head', HC)
-face.add(vv, vf, ['V2']*nv+['V1']*2*nv, 'Head', HC)          # the dark screen is unlit, like the eyes
+if CIT: face.add(oval(625, 483, 17, 12), F, 'V1', 'Head', HC)        # a nose
+else: face.add(vv, vf, ['V2']*nv+['V1']*2*nv, 'Head', HC)          # the dark screen is unlit, like the eyes
 SH = {'Wink_R': (0, eye(520.5, 'wink')), 'Wink_L': (2*NP, eye(729.5, 'wink')), 'Sleep_R': (0, eye(520.5, 'sleep')), 'Sleep_L': (2*NP, eye(729.5, 'sleep')), 'Mouth_Open': (4*NP, mouth('open')),
       'Look_L': (0, gaze(27, 0)), 'Look_R': (0, gaze(-27, 0)), 'Look_U': (0, gaze(0, -17)), 'Look_D': (0, gaze(0, 15)),      # L: the character's own left
       'Eyes_Wide': (0, eyes(39.5, 46, 3)), 'Eyes_Tall': (0, eyes(30.5, 62, -2)),       # squash and stretch
@@ -502,6 +522,27 @@ for s_ in 'LR':
     for q in [j_['sh'], j_['el'], j_['wr']]+[q for t_ in j_['fing'].values() for q in t_]: q.z += LONG
 SC = [(a, b, c+LONG, *q) for a, b, c, *q in SC]
 for q in PIX: q.z += LONG
+# resize: every bone's part is scaled along its own direction and moved to stay joined; points between two bones follow both
+SH0 = {s_: J[s_]['sh'].copy() for s_ in 'LR'}; NECK = 1.22+LONG
+zA = .31*SZ['foot']; zK = zA+.18*SZ['leg']; zH = zK+.21*SZ['leg']; up = lambda z: zH+(z-.70)*SZ['torso']
+def sized(bone, p):
+    b, _, s_ = bone.partition('_'); w = SZ['wide']; sd = 1 if s_ == 'L' else -1
+    if b in ('Hips', 'Chest'): return V((p.x*w, p.y*w, up(p.z)))
+    if b == 'Head' or b[:3] == 'Ear': k = SZ['head']; return V((p.x*k, p.y*k, up(NECK)+(p.z-NECK)*k))
+    if b == 'Foot': k = SZ['foot']; return V((sd*.203*w+(p.x-sd*.203)*k, p.y*k, p.z*k))
+    if b == 'Shin': return V((p.x*w, p.y*w, zA+(p.z-.31)*SZ['leg']))
+    if b == 'Thigh': return V((p.x*w, p.y*w, zK+(p.z-.49)*SZ['leg']))
+    a = SH0[s_]; k = SZ['sleeve']; arm_ = lambda q: V((a.x*w+(q.x-a.x)*SZ['arm'], q.y*k, up(a.z)+(q.z-a.z)*k))
+    if b in ('UpperArm', 'Forearm'): return arm_(p)
+    o = V((sd*WR, 0, a.z)); return arm_(o)+(p-o)*SZ['hand']
+if CIT:
+    body.at = [v.copy() for v in body.v]; face.at = [v.copy() for v in face.v]
+    for i_, w_ in enumerate(body.w): body.v[i_] = sum((sized(b, body.at[i_])*x for b, x in w_.items()), V())/sum(w_.values())
+    for q in face.v+[q for _, pts in SH.values() for q in pts]: q[:] = sized('Head', q)
+    for s_ in 'LR':
+        b, d, L = EAR[s_]; EAR[s_] = (sized('Head', b), d, L*SZ['head']); j_ = J[s_]
+        for n_, b in (('sh', 'UpperArm'), ('el', 'UpperArm'), ('wr', 'Forearm'), ('hip', 'Thigh'), ('kn', 'Shin'), ('an', 'Foot'), ('toe', 'Foot')): j_[n_] = sized(f'{b}_{s_}', j_[n_])
+        j_['fing'] = {n_: tuple(sized(f'Hand_{s_}', q) for q in t_) for n_, t_ in j_['fing'].items()}
 def soften_gloves(o, rounds=4):    # let the light run smoothly from the palm into the fingers: average the glove's shading normals with their neighbours
     me = o.data; names = {g.index: g.name for g in o.vertex_groups}; hand = ('Hand', 'Index', 'Middle', 'Ring', 'Pinky', 'Thumb')
     near = [set() for _ in me.vertices]
@@ -522,36 +563,37 @@ def soften_gloves(o, rounds=4):    # let the light run smoothly from the palm in
         i = l.vertex_index
         if i in glove: loops[l.index] = N0[i].lerp(N[i], amount[i]).normalized()
     me.normals_split_custom_set(loops)
-ob = body.build('UOB_Bunny_Body', MAT); soften_gloves(ob); so = scf.build('UOB_Bunny_Scarf', MAT); fo = face.build('UOB_Bunny_Face', GLOW); go = gog.build('UOB_Bunny_Goggles', MAT, 40)
+ob = body.build(NAME+'_Body', MAT); soften_gloves(ob); fo = face.build(NAME+'_Face', GLOW); OBS = [ob, fo]
+if not CIT: so = scf.build(NAME+'_Scarf', MAT); go = gog.build(NAME+'_Goggles', MAT, 40); OBS = [ob, so, fo, go]
 fo.shape_key_add(name='Basis')
 for n, (o, pts) in SH.items():
     k = fo.shape_key_add(name=n); k.value = 0; k.slider_max = 1.5
     for i, p in enumerate(pts): k.data[o+i].co = p
 
 # ---------------------------------------------------------------- rig
-ad = bpy.data.armatures.new('UOB_Bunny_Rig'); arm = bpy.data.objects.new('UOB_Bunny_Rig', ad)
+ad = bpy.data.armatures.new(NAME+'_Rig'); arm = bpy.data.objects.new(NAME+'_Rig', ad)
 scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; arm.show_in_front = True
 bpy.ops.object.mode_set(mode='EDIT')
 def bone(n, h, t, p=None, deform=True):
     b = ad.edit_bones.new(n); b.head, b.tail = h, t; b.use_deform = deform
     if p: b.parent = ad.edit_bones[p]
 bone('Root', (0, 0, 0), (0, .25, 0), deform=False)
-bone('Hips', (0, 0, .68), (0, 0, coat(.86)), 'Root'); bone('Chest', (0, 0, coat(.86)), (0, 0, coat(1.16)), 'Hips')
-bone('Head', (0, 0, 1.22+LONG), (0, 0, 2.03+LONG), 'Chest')
+bone('Hips', (0, 0, up(.68)), (0, 0, up(coat(.86))), 'Root'); bone('Chest', (0, 0, up(coat(.86))), (0, 0, up(coat(1.16))), 'Hips')
+bone('Head', (0, 0, up(NECK)), (0, 0, up(NECK)+.81*SZ['head']), 'Chest')
 for s in 'LR':
     b, d, L = EAR[s]; j = J[s]
     bone(f'Ear1_{s}', b, b+d*L*.45, 'Head'); bone(f'Ear2_{s}', b+d*L*.45, b+d*L, f'Ear1_{s}')
     bone(f'UpperArm_{s}', j['sh'], j['el'], 'Chest'); bone(f'Forearm_{s}', j['el'], j['wr'], f'UpperArm_{s}')
-    bone(f'Hand_{s}', j['wr'], j['wr']+j['a']*.18, f'Forearm_{s}')
+    bone(f'Hand_{s}', j['wr'], j['wr']+j['a']*.18*SZ['hand'], f'Forearm_{s}')
     for nm, (k1, k2, k3) in j['fing'].items():
         bone(f'{nm}1_{s}', k1, k2, f'Hand_{s}'); bone(f'{nm}2_{s}', k2, k3, f'{nm}1_{s}')
     bone(f'Thigh_{s}', j['hip'], j['kn'], 'Hips'); bone(f'Shin_{s}', j['kn'], j['an'], f'Thigh_{s}')
     bone(f'Foot_{s}', j['an'], j['toe'], f'Shin_{s}')
-for i in range(4): bone(f'Scarf{i+1}', scarf_c(i/4), scarf_c((i+1)/4), f'Scarf{i}' if i else 'Chest')
-bone('Goggles', (0, -.20, 2.125+LONG-DROP), (0, -.50, 2.125+LONG-DROP), 'Head')
-for i, p in enumerate(PIX): bone(f'Pixel{i+1}', p, p+V((.06, .03, 0)), 'Scarf4')
+for i in range(4) if not CIT else (): bone(f'Scarf{i+1}', scarf_c(i/4), scarf_c((i+1)/4), f'Scarf{i}' if i else 'Chest')
+if not CIT: bone('Goggles', (0, -.20, 2.125+LONG-DROP), (0, -.50, 2.125+LONG-DROP), 'Head')
+for i, p in enumerate(PIX) if not CIT else (): bone(f'Pixel{i+1}', p, p+V((.06, .03, 0)), 'Scarf4')
 bpy.ops.object.mode_set(mode='OBJECT')
-for o in (ob, so, fo, go):
+for o in OBS:
     o.parent = arm; m = o.modifiers.new('Armature', 'ARMATURE'); m.object = arm
 for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
 
@@ -565,9 +607,10 @@ def scarf(P, t, amp=1, k=1):
 def rot_of(r):
     if isinstance(r, Matrix): return r
     return Euler([rad(a) for a in r]).to_matrix()
+MOVE = {'Root': SZ['leg'], 'Hips': SZ['leg'], **{f'{x}{i}_{y}': SZ['hand'] for x in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb') for i in (1, 2) for y in 'LR'}}      # shifts written for the mascot, against this body
 def split(v): return v if isinstance(v[0], (tuple, Matrix)) else (v, (0, 0, 0))
 def deform(P, name):            # armature-space transform of a posed bone
-    b = ad.bones[name]; r, l = split(P.get(name, (0, 0, 0))); h = b.head_local
+    b = ad.bones[name]; r, l = split(P.get(name, (0, 0, 0))); l = V(l)*MOVE.get(name, 1); h = b.head_local
     D = Matrix.Translation(h+V(l)) @ rot_of(r).to_4x4() @ Matrix.Translation(-h)
     return deform(P, b.parent.name) @ D if b.parent else D
 BEND = []
@@ -578,8 +621,8 @@ def reach(P, s, wrist, along, palm, pole=None, local=False, limit=48, most=.985)
     sh, u, w = j['sh'].copy(), j['el']-j['sh'], j['wr']-j['el']; l1, l2 = u.length, w.length
     want = V(along).normalized(); want = want if local else (Cr.transposed() @ want); a = want; W0, s0 = W, sh
     for _ in range(4):              # aim the forearm at the base of the cuff, so that the hand itself ends up where it was asked to be
-        W = W0-a*WOFF; sh = s0.copy(); d = W-sh; over = d.length-(l1+l2)*most
-        if over > 0: sh = sh+d.normalized()*min(over, .02); W = sh+d.normalized()*(l1+l2)*most       # a small shrug, then the hand stops short
+        W = W0-a*(WOFF*SZ['hand']); sh = s0.copy(); d = W-sh; over = d.length-(l1+l2)*most
+        if over > 0: sh = sh+d.normalized()*min(over, .02*SZ['arm']); W = sh+d.normalized()*(l1+l2)*most       # a small shrug, then the hand stops short
         d = W-sh; D = d.length; e = d.normalized(); pl = V(pole or (sd*.6, .3, -1)); pl = (pl-e*pl.dot(e)).normalized()
         x = (l1*l1-l2*l2+D*D)/(2*D); E = sh+e*x+pl*math.sqrt(max(0, l1*l1-x*x)); fa = (W-E).normalized(); a = want
         if fa.angle(a) > rad(limit): a = Matrix.Rotation(rad(limit), 3, fa.cross(a)) @ fa          # a natural wrist
@@ -604,19 +647,20 @@ def hand_pose(P, s, g):
     t, o = g[8], g[9]; k1, k2, k3 = j['fing']['Thumb']; td = j['td']; d1, d2 = td.lerp((B @ T1).normalized(), t).normalized(), td.lerp((B @ T2).normalized(), t).normalized()
     if t: d2 = (d1.lerp(d2, t)).normalized()
     if o:                       # aim the thumb at the tip of the index finger
-        a, b, c = j['fing']['Index']; r1, r2 = RR['Index']; tip = a+r1 @ (b-a)+r2 @ (c-b)*.86-j['a']*.063
+        a, b, c = j['fing']['Index']; r1, r2 = RR['Index']; tip = a+r1 @ (b-a)+r2 @ (c-b)*.86-j['a']*.063*SZ['hand']
         e1 = (B @ V((.62, .42, .62))).normalized(); e2 = (tip-(k1+e1*(k2-k1).length)).normalized(); d1, d2 = d1.lerp(e1, o).normalized(), d2.lerp(e2, o).normalized()
     R1, R2 = td.rotation_difference(d1).to_matrix(), td.rotation_difference(d2).to_matrix()
     P[f'Thumb1_{s}'] = (R1, tuple(B @ V((.0, -.014, .048))*t)); P[f'Thumb2_{s}'] = (R1.transposed() @ R2, (0, 0, 0))
 def base(s, swing=0, bend=0, out=0):
     """Relaxed arm hanging from the T-pose: wrist, hand direction, palm. swing: degrees, forward is negative."""
     sd = 1 if s == 'L' else -1; a = rad(37+out); Rx = Matrix.Rotation(rad(swing), 3, 'X')
-    return (J[s]['sh']+Rx @ V((sd*sin(a), -.10*bend, -cos(a)))*(.515-.06*bend), Rx @ V((sd*.30, -.10-.5*bend, -1)), V((-sd, -.15, -.25)))
+    return (J[s]['sh']+Rx @ V((sd*sin(a), -.10*bend, -cos(a)))*(.515-.06*bend)*SZ['arm'], Rx @ V((sd*.30, -.10-.5*bend, -1)), V((-sd, -.15, -.25)))
 def hang(P, s, **k): w, a, p = base(s, **k); reach(P, s, w, a, p, ((.4 if s == 'L' else -.4), 1, 0), local=True)
+OUTER = .035 if WHO == 'child' else 0                       # raised hands this much further out, clear of the head
 def lift(P, s, e, wrist, along, palm, grip=OPEN, **k):
     """Blend an arm from hanging (e=0) to a raised pose (e=1), in the chest's own space, swinging out around the head."""
     sd = 1 if s == 'L' else -1; m = lambda v, z=0: V((v[0]*sd, v[1], v[2]+z)); arc = 4*e*(1-e); w, a, p = base(s, **k); lo = V((sd*.4, 1, 0)).lerp(V((sd*.5, .3, -1)), e)
-    reach(P, s, w.lerp(m(wrist, LONG), e)+V((sd*.08, -.05, 0))*arc, a.lerp(m(along), e)+V((sd*.6, -.3, 0))*arc, p.lerp(m(palm), e)+V((0, -.4, 0))*arc, lo, local=True, most=.985-.03*e)
+    reach(P, s, w.lerp(J[s]['sh']+(m(wrist, LONG)-SH0[s])*SZ['arm']+V((sd*OUTER, 0, 0)), e)+V((sd*.08, -.05, 0))*arc*SZ['arm'], a.lerp(m(along), e)+V((sd*.6, -.3, 0))*arc, p.lerp(m(palm), e)+V((0, -.4, 0))*arc, lo, local=True, most=.985-.03*e)
     P.setdefault('grip', {})[s] = mix(REST, grip, e)
 def mix(a, b, k): return tuple(x+(y-x)*k for x, y in zip(a, b))
 FACE_BLEND = 12                 # frames (of 30 a second) to go from one expression to the next
@@ -639,7 +683,7 @@ def animate(name, n, fn):
             if f'UpperArm_{s}' not in P and not P.get('tpose'): hang(P, s)
             hand_pose(P, s, (0,)*11 if P.get('tpose') else P.get('grip', {}).get(s, REST))
         for pb in arm.pose.bones:
-            r, l = split(P.get(pb.name, (0, 0, 0)))
+            r, l = split(P.get(pb.name, (0, 0, 0))); l = V(l)*MOVE.get(pb.name, 1)
             M = pb.bone.matrix_local.to_3x3(); R = rot_of(r) @ Matrix.Rotation(rad(P.get('twist', {}).get(pb.name, 0)), 3, pb.bone.vector)
             q = (M.inverted() @ R @ M).to_quaternion()
             if pb.name in last and last[pb.name].dot(q) < 0: q.negate()
@@ -733,7 +777,7 @@ def gait(st, arm_s, bob, lean, k_arm, run, n, K, B):
             a = g*S(t); lift = max(0, g*S(t, 1, .25))
             P[f'Thigh_{s}'] = (-st*a-lean*.5, 0, 0); P[f'Shin_{s}'] = (st*1.25*lift+4, 0, 0)
             P[f'Foot_{s}'] = (-6*a+8*lift, 0, 0)
-            if run: reach(P, s, J[s]['sh']+V((g*.27, -.14+.22*a, -.22-.04*a)), (g*.05, -.8+.2*a, .55-.5*a), (-g, 0, -.2), (g*.5, 1, -.3), local=True, most=.86)
+            if run: reach(P, s, J[s]['sh']+V((g*.27, -.14+.22*a, -.22-.04*a))*SZ['arm'], (g*.05, -.8+.2*a, .55-.5*a), (-g, 0, -.2), (g*.5, 1, -.3), local=True, most=.86)
             else: hang(P, s, swing=arm_s*a*.85, bend=.35, out=2)
         if run: P['grip'] = {'L': FIST, 'R': FIST}
         ears(P, 3+3*S(t, 2), 3+3*S(t, 2), flop=(-22 if run else -5)+6*S(t, 2, -.15)); return P, {'Mouth_Open': .8 if run else 0, 'direct': lively(P, f, n, K, B, 18, 24)}
@@ -757,7 +801,7 @@ def cheer(t):
         P[f'Thigh_{s}'] = (-26*q, -g*9*h, 0); P[f'Shin_{s}'] = (50*q+16*h, 0, 0); P[f'Foot_{s}'] = (-26*q, 0, 0)
         lift(P, s, 1, (.74, -.08, 1.34+.04*h), (.80+.15*h, -.10, 1), (0, -1, .05))
     ears(P, 6+7*q, 6+7*q, flop=-6*S(t, 2, .1)); return P, {'Mouth_Open': 1, 'Wink_L': 1, 'Wink_R': 1, 'direct': look(-.3*S(t, 1, .08), .25*h)}
-LEDGE = 1.19+LONG
+LEDGE = up(SH0['L'].z)+(1.19+LONG-SH0['L'].z)*SZ['arm']
 def leap(t):                    # star jump: arms up, legs kicked out, happy eyes
     P = {}; scarf(P, t, 1.2, 2)
     c = smooth(0, .16, t)*(1-smooth(.16, .24, t))+smooth(.78, .85, t)*(1-smooth(.87, 1, t))*.8
@@ -775,7 +819,7 @@ def peek(t):                    # leaning on the ledge (separate prop, top at z 
     P['Hips'] = ((0, 0, 0), (.02*e, -.03*e, -.07*(1-e)+.02*e+.006*b)); P['Chest'] = (3+2*e, 2*e, 0); P['Head'] = (2*(1-e)-3, 9*e+b, 3*e)
     for s, g in (('L', 1), ('R', -1)):
         k = 34*(1-e); P[f'Thigh_{s}'] = (-k, 0, 0); P[f'Shin_{s}'] = (1.95*k, 0, 0); P[f'Foot_{s}'] = (-.95*k, 0, 0)
-        reach(P, s, (g*.58, -.335, LEDGE+.098), (g*.06, -1, 0), (0, 0, -1), limit=70)
+        reach(P, s, (g*(J['L']['sh'].x+(.58-.25)*SZ['arm']+OUTER), -.335*SZ['wide'], LEDGE+.098*SZ['hand']), (g*.06, -1, 0), (0, 0, -1), limit=70)
     P['grip'] = {'L': HOLD, 'R': HOLD}; ears(P, 14*e+2*b, 2*e-2*b)
     return P, {'Wink_L': smooth(.3, .37, t)*(1-smooth(.74, .80, t)), 'Mouth_Open': .55*e, 'direct': lively(P, t*120, 120, ((0, 0, 0), (6, .8, 0), (21, -.8, .1), (37, 0, 0)), ((101, 6, 1),), 14, 20)}
 def fist_pump(t):
@@ -829,9 +873,9 @@ for k in SH: fo.data.shape_keys.key_blocks[k].value = 0
 scene.frame_start, scene.frame_end = 0, IDLE
 
 # ---------------------------------------------------------------- export
-tris = sum(len(p.vertices)-2 for o in (ob, so, fo, go) for p in o.data.polygons)
-print('TRIS', tris, 'VERTS', sum(len(o.data.vertices) for o in (ob, so, fo, go)), 'BONES', len(ad.bones))
-p = os.path.join(OUT, 'UOB_Bunny')
+tris = sum(len(p.vertices)-2 for o in OBS for p in o.data.polygons)
+print('TRIS', tris, 'VERTS', sum(len(o.data.vertices) for o in OBS), 'BONES', len(ad.bones))
+p = os.path.join(OUT, NAME)
 bpy.ops.export_scene.gltf(filepath=p+'.glb', export_format='GLB', export_animation_mode='NLA_TRACKS', export_morph=True,
                           export_yup=True, export_force_sampling=True, export_def_bones=False)
 # the FBX exporter plays the armature's clips one by one but not the face's, so set the matching expression on every frame
@@ -849,21 +893,22 @@ bpy.app.handlers.frame_change_post.remove(show_look)
 for t, m_ in zip(kb.animation_data.nla_tracks, was): t.mute = m_
 for k in SH: kb.key_blocks[k].value = 0
 # the ledge for Peek: its own object and file, hidden in the .blend until needed
-body = Mesh(); XL, Y0, Y1 = 1.30, -.535, -.39
+body = Mesh(); XL, Y0, Y1 = 1.30*SZ['arm'], -.535*SZ['wide'], -.39*SZ['wide']
 def box(x0, x1, y0, y1, z0, z1, col):
     body.add([V((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)], col, 'Head')
-box(-XL, XL, Y0, Y1, LEDGE-.09, LEDGE, 'N0'); box(-XL+.05, XL-.05, Y0+.03, Y1-.01, 0, LEDGE-.09, 'N1')
+box(-XL, XL, Y0, Y1, LEDGE-.09, LEDGE, 'N1' if CIT else 'N0'); box(-XL+.05, XL-.05, Y0+.03, Y1-.01, 0, LEDGE-.09, 'N1')
 led = body.build('Peek_Ledge', MAT); led.vertex_groups.clear()
 bpy.ops.object.select_all(action='DESELECT'); led.select_set(True)
 bpy.ops.export_scene.gltf(filepath=p+'_Ledge.glb', export_format='GLB', use_selection=True, export_yup=True, export_animations=False)
 led.hide_set(True); led.hide_render = True
 # the goggles again as a stand-alone asset, centred on the origin and without the rig
-solo = bpy.data.objects.new('Goggles', go.data.copy()); scene.collection.objects.link(solo)
-mid_ = sum((v.co for v in solo.data.vertices), V())/len(solo.data.vertices); mid_.x = 0; solo.data.transform(Matrix.Translation(-mid_))
-bpy.ops.object.select_all(action='DESELECT'); solo.select_set(True)
-bpy.ops.export_scene.gltf(filepath=p+'_Goggles.glb', export_format='GLB', use_selection=True, export_yup=True, export_animations=False)
-bpy.data.objects.remove(solo)
-bm = bmesh.new(); bm.from_mesh(go.data); print('GOGGLES tris', sum(len(q.verts)-2 for q in bm.faces), 'open edges', sum(1 for e in bm.edges if len(e.link_faces) == 1)); bm.free()
+if not CIT:
+    solo = bpy.data.objects.new('Goggles', go.data.copy()); scene.collection.objects.link(solo)
+    mid_ = sum((v.co for v in solo.data.vertices), V())/len(solo.data.vertices); mid_.x = 0; solo.data.transform(Matrix.Translation(-mid_))
+    bpy.ops.object.select_all(action='DESELECT'); solo.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=p+'_Goggles.glb', export_format='GLB', use_selection=True, export_yup=True, export_animations=False)
+    bpy.data.objects.remove(solo)
+    bm = bmesh.new(); bm.from_mesh(go.data); print('GOGGLES tris', sum(len(q.verts)-2 for q in bm.faces), 'open edges', sum(1 for e in bm.edges if len(e.link_faces) == 1)); bm.free()
 for idb in (arm, fo.data.shape_keys):
     for tr in idb.animation_data.nla_tracks: tr.mute = tr.name != 'Idle'
 bpy.context.preferences.filepaths.save_version = 0

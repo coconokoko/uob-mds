@@ -1,6 +1,6 @@
 ---
 name: uob-mds-bunny
-description: The 3D model of Bunny, the UOB mascot and guide character, with its rig, animations and face controls. Use when showing Bunny in 3D, making the dialogue portrait and its moods, choosing an animation for a line of dialogue, or changing the Bunny model.
+description: The 3D model of Bunny, the UOB mascot and guide character, with its rig, animations and face controls. Use when showing Bunny in 3D, making the dialogue portrait and its moods, choosing an animation for a line of dialogue, showing the bunny citizens (adult and child), or changing any of these models.
 ---
 
 # Bunny, the UOB mascot
@@ -21,10 +21,16 @@ A low poly, rigged and animated model: 5,408 triangles, 47 bones, 17 animations 
 | --- | --- |
 | Choosing an animation or mood, moving the eyes and mouth, loading in three.js, rebuilding | [animations.md](references/animations.md) |
 | Bunny with all animations | [UOB_Bunny.glb](assets/UOB_Bunny.glb) |
+| An adult bunny citizen | [UOB_Citizen_Adult.glb](assets/UOB_Citizen_Adult.glb) |
+| A child bunny citizen | [UOB_Citizen_Child.glb](assets/UOB_Citizen_Child.glb) |
 | Editing in Blender | [UOB_Bunny.blend](assets/UOB_Bunny.blend) |
 | The goggles on their own | [UOB_Bunny_Goggles.glb](assets/UOB_Bunny_Goggles.glb) |
 | The ledge used in `Peek` | [UOB_Bunny_Ledge.glb](assets/UOB_Bunny_Ledge.glb) |
 | Seeing every animation | [viewer.html](assets/viewer.html), served over HTTP |
+
+## Bunny citizens
+
+An adult and a child for the people Bunny meets: 4,462 triangles and 40 bones each. They have no dark face, goggles or scarf, and no UOB marks on their clothes; keep those for Bunny. Bone, animation and face control names match Bunny's, so the same code drives all three. Against Bunny's height, the adult is 1.07 and the child 0.70. For `Peek`, each has its own ledge file. Rebuild them with `python build_bunny.py adult` or `python build_bunny.py child`.
 
 ## Not decided yet
 
