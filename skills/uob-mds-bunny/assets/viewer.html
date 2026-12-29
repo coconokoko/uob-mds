@@ -106,7 +106,7 @@ try {
   for (const o of parts) o.add(o.userData.lines);
   const meshView = v => parts.forEach(o => { o.material = v ? clay : o.userData.cel; o.userData.lines.visible = v; o.receiveShadow = !v && o.userData.lit; });
   // ---- gradients: the texture is redrawn here, with the same layout and the same colour maths as build_bunny.py
-  const DEF = await (await fetch('UOB_Bunny_Gradients.json')).json(), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'uob-bunny-gradients';
+  const DEF = await (await fetch('UOB_Bunny_Gradients.json')).json(), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'uob-bunny-gradients-' + [...JSON.stringify(DEF)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);      // edits belong to the colours they were made on
   const PARTS = Object.keys(DEF).filter(k => k !== 'ALL'), ROWS = ['HEAD', 'EAR', 'COLLAR', 'COAT', 'SLEEVE', 'PANTS', 'BELT', 'ZIP', 'GLOVE', 'SHOE', 'VISOR', 'EYES', 'FRAME'];
   const L = copy(DEF), knobs = ['colors', 'middle', 'strength'], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const changes = () => { const o = {}; if (L.ALL !== DEF.ALL) o.ALL = L.ALL; for (const p of PARTS) if (knobs.some(k => !same(L[p][k], DEF[p][k]))) o[p] = Object.fromEntries(knobs.map(k => [k, L[p][k]])); return o; };
