@@ -1,0 +1,34 @@
+---
+name: uob-mds-bunny
+description: The 3D model of Bunny, the UOB mascot and guide character, with its rig, animations and face controls. Use when showing Bunny in 3D, making the dialogue portrait and its moods, choosing an animation for a line of dialogue, or changing the Bunny model.
+---
+
+# Bunny, the UOB mascot
+
+A low poly, rigged and animated model: 5,392 triangles, 47 bones, 15 animations at 30 fps, flat cel shading.
+
+## Core rules (always)
+
+1. **Use the model as it is.** Load [assets/UOB_Bunny.glb](assets/UOB_Bunny.glb); don't rebuild Bunny from primitives.
+2. **Dialogue rules come first.** `uob-mds-standards` (references/dialogue.md) decides how Bunny talks: a portrait in the dialogue box, not a 3D guide walking around. This skill supplies what the portrait shows.
+3. **Flat cel shading, neutral light.** One light tone and one shadow tone, no shine on the goggles.
+4. **Rounded face shapes.** Eyes and mouth never have sharp corners.
+5. **Change the script, not the models.** `build_bunny.py` overwrites every model file.
+
+## Which file to use
+
+| Task | Use |
+| --- | --- |
+| Choosing an animation or mood, moving the eyes and mouth, loading in three.js, rebuilding | [animations.md](references/animations.md) |
+| Bunny with all animations | [UOB_Bunny.glb](assets/UOB_Bunny.glb) |
+| Editing in Blender | [UOB_Bunny.blend](assets/UOB_Bunny.blend) |
+| The goggles on their own | [UOB_Bunny_Goggles.glb](assets/UOB_Bunny_Goggles.glb) |
+| The ledge used in `Peek` | [UOB_Bunny_Ledge.glb](assets/UOB_Bunny_Ledge.glb) |
+| Seeing every animation | [viewer.html](assets/viewer.html), served over HTTP |
+
+## Not decided yet
+
+- **Sad.** The dialogue standard has a `sad` mood; the model has no sad expression yet.
+- **Talking.** There is no talking animation. The mouth opens with the `Mouth_Open` control.
+- **Live or image portrait.** Whether the box shows the live model or pictures rendered from it.
+- **Unity and Unreal.** The files are checked in Blender and three.js only.

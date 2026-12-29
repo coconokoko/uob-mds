@@ -2,6 +2,11 @@
 
 Each entry records a decision checkpoint: what the standard says now, and why. Newest first.
 
+## 0.8.0 · 2026-12-29
+
+- **Bunny model:** new skill `uob-mds-bunny` with the rigged 3D mascot, 15 animations, face controls, a viewer and a suggested animation for each dialogue mood. *Why:* every submodule's dialogue should use the same Bunny.
+- **Not yet set:** a sad expression, a talking animation, and whether the portrait is live 3D or images.
+
 ## 0.7.0 · 2026-12-28
 
 - **Main planet prototype:** added to `uob-mds-3d-environment` under `assets/main-planet-prototype/`, with its own readme. Five modules (Guardian Lighthouse, AI Satellite, Creative Beacon, Innovation Factory, Future Orbital Ring) are built one by one on the planet. *Why:* teams can see the planet style applied to the main world, not only in the style sandbox.
