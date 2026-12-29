@@ -1,7 +1,6 @@
 """Builds the low poly UOB bunny from the T-pose reference: mesh, palette, rig, face shapes, animations, exports.
 Run:  python build_bunny.py   (needs `pip install bpy`), or run inside Blender 5.x.
 Positions are read off the 1250 px reference image: X(px), Z(px)."""
-import json
 import bpy, bmesh, math, os, json, struct
 import numpy as np
 from math import sin, cos, pi, radians as rad
@@ -30,13 +29,27 @@ def ramp(cols, t):
     t = max(0, min(.9999, t))*(len(cols)-1); i = int(t); a, b = hx(cols[i]), hx(cols[i+1]); return [p+(q-p)*(t-i) for p, q in zip(a, b)]
 tex = np.ones((SIZE, SIZE, 4)); CW, CH = SIZE//GRID, int(SIZE*PART)//GRID
 for i, k in enumerate(KEYS): tex[i//GRID*CH:(i//GRID+1)*CH, i % GRID*CW:(i % GRID+1)*CW, :3] = hx(PAL[k])
-for r_ in range(4, GRID):
-    tex[r_*CH:(r_+1)*CH, :, :3] = [ramp(LENS, x/(SIZE-1)) if r_ == 7 else [min(1, v*(1.14, 1, .84)[r_-4]) for v in ramp(SCARF, x/(SIZE-1))] for x in range(SIZE)]
 # one gradient per part: colours from the low end to the high end of its direction (z: up, x: from the body outwards)
 GRAD = dict(HEAD=('z', 'C6D1FB', 'EDF0FE', 'FFFFFF'), EAR=('z', 'FFFFFF', 'ECEFFF', 'B4C3FF'), COLLAR=('z', 'CFD8FC', 'FFFFFF'),
   COAT=('z', '2A35C4', '2F52E4', '3F7CF8'), SLEEVE=('x', '3D78F6', '2F52E4', '2A35C4'), PANTS=('z', '3F7CF8', '2F52E4', '2A35C4'),
   BELT=('z', '181F55', '313F92'), ZIP=('z', '313F92', '181F55'), GLOVE=('x', 'FFFFFF', 'F1F3FF', 'BCC9FD'), SHOE=('z', 'B9C7FC', 'ECEFFE', 'FFFFFF'),
   VISOR=('z', '27318A', '11163F', '0B0F2C'), EYES=('z', '10D2FF', '00F2FF', '7CFCFF'), FRAME=('z', '2533B8', '2F52E4', '5A8BFF'))
+# UOB_Bunny_Gradients.json holds the current colours and is read back here: paste the viewer's "Copy settings" into it and rebuild. Delete it to go back to the colours above.
+GINFO = dict(HEAD=('Head', 'Chin', 'Top'), EAR=('Ears', 'Base', 'Tip'), VISOR=('Dark face', 'Bottom', 'Top'), EYES=('Eyes and mouth', 'Mouth', 'Top of eyes'), FRAME=('Goggles frame', 'Bottom', 'Top'),
+  LENS=('Goggles lenses', 'Start', 'End'), SCARF=('Scarf', 'Neck', 'Tip'), COLLAR=('Collar', 'Bottom', 'Top'), COAT=('Coat', 'Hem', 'Shoulders'), SLEEVE=('Sleeves', 'Shoulder', 'Cuff'),
+  ZIP=('Zipper piece', 'Bottom', 'Top'), BELT=('Coat hem band', 'Bottom', 'Top'), PANTS=('Trousers', 'Ankles', 'Top'), GLOVE=('Gloves', 'Cuff', 'Fingertips'), SHOE=('Shoes', 'Sole', 'Top'))
+GFILE = os.path.join(OUT, 'UOB_Bunny_Gradients.json'); given = json.load(open(GFILE)) if os.path.exists(GFILE) else {}
+LOOK = {'ALL': given.get('ALL', 1)}
+for g, (n_, a_, b_) in GINFO.items():
+    c_ = SCARF if g == 'SCARF' else LENS if g == 'LENS' else GRAD[g][1:]; w = given.get(g, {})
+    LOOK[g] = dict(name=n_, start=a_, end=b_, colors=w.get('colors', ['#'+h for h in c_]), middle=w.get('middle', .5), strength=w.get('strength', 1))
+json.dump(LOOK, open(GFILE, 'w'), indent=1)
+def shade(part, t):             # colour at t (0..1); middle: where the halfway colour sits; strength: 0 is one flat colour, 1 as picked, 2 twice the contrast
+    g = LOOK[part]; m = g['middle']; k = g['strength']*LOOK['ALL']; C = [hx(c.lstrip('#')) for c in g['colors']]; mean = [sum(q)/len(C) for q in zip(*C)]
+    t = max(0, min(1, t)); t = .5*t/m if t < m else .5+.5*(t-m)/(1-m); t *= len(C)-1; i = min(int(t), len(C)-2)
+    C = [[max(0, min(1, a+(v-a)*k)) for v, a in zip(c, mean)] for c in C]; return [p+(q-p)*(t-i) for p, q in zip(C[i], C[i+1])]
+for r_ in range(4, GRID):
+    tex[r_*CH:(r_+1)*CH, :, :3] = [shade('LENS', x/(SIZE-1)) if r_ == 7 else [min(1, v*(1.14, 1, .84)[r_-4]) for v in shade('SCARF', x/(SIZE-1))] for x in range(SIZE)]
 SPAN = dict(COAT=(.76, 1.243))  # the coat's front is painted, so its range is fixed; the others follow the size of the part
 def part_of(k, bone, mesh):     # colour key and strongest bone -> part
     if mesh == 'UOB_Bunny_Goggles': return 'FRAME' if k == 'B1' else None
@@ -59,9 +72,9 @@ def paint(rows, col, side=0, ss=4):     # fill the shape between rows of (left, 
         q = np.nonzero((gy > min(y0, y1)) & (gy <= max(y0, y1)))[0]; ins[q] ^= gx[None, :] < (x0+(gy[q]-y0)*(x1-x0)/(y1-y0))[:, None]
     a = ins.reshape(h, ss, w, ss).mean((1, 3))[..., None]; t = tex[SIZE-h:, side*w:(side+1)*w, :3]; t[:] = t*(1-a)+np.array(hx(col))*a
 G0, GH = int(SIZE*PART), (SIZE-int(SIZE*PART))//len(GRAD)        # the coat's front on the left, a row for each gradient on the right
-for y in range(G0, SIZE): tex[y, :SIZE//2, :3] = ramp(GRAD['COAT'][1:], ((1235-AY1+(y+.5-G0)/(SIZE-G0)*(AY1-AY0))*U-SPAN['COAT'][0])/(SPAN['COAT'][1]-SPAN['COAT'][0]))
-for i, g in enumerate(GRAD.values()):
-    tex[G0+i*GH:G0+(i+1)*GH if i < len(GRAD)-1 else SIZE, SIZE//2:, :3] = [ramp(g[1:], (x/(SIZE//2-1)-.01)/.98) for x in range(SIZE//2)]
+for y in range(G0, SIZE): tex[y, :SIZE//2, :3] = shade('COAT', ((1235-AY1+(y+.5-G0)/(SIZE-G0)*(AY1-AY0))*U-SPAN['COAT'][0])/(SPAN['COAT'][1]-SPAN['COAT'][0]))
+for i, g in enumerate(GRAD):
+    tex[G0+i*GH:G0+(i+1)*GH if i < len(GRAD)-1 else SIZE, SIZE//2:, :3] = [shade(g, (x/(SIZE//2-1)-.01)/.98) for x in range(SIZE//2)]
 paint([((612, y), (638, y)) for y in (906, 725)], PAL['W0'])
 for m, side in ((0, 0), (1, 0)):
     q = lambda a, b, m=m: ((a, b) if not m else (1250-a, b))
@@ -217,8 +230,8 @@ def ring(d, h, sd, k=1):      # loop round a lens, d outside its edge, h above t
         x, y = sq(c)*(G_R[0]*k+d), sq(q)*(G_R[1]*k+d)
         p = on_curve(G_C[0]+x*cos(G_TILT)-y*sin(G_TILT), G_C[1]+x*sin(G_TILT)+y*cos(G_TILT), h); out.append(V((p.x*sd, p.y, p.z)))
     return out
-OPENING = list(range(GN//2-2, GN//2+2))                         # the points that face the bridge
-LAY = [(0.064, -.070), (0.062, .054), (0.050, .066), (.000, .074), (.000, .060)]     # back, edge, small bevel, flat front, step down to the lens
+OPENING = list(range(GN//2-3, GN//2+2))                         # the points that face the bridge
+LAY = [(0.060, -.058), (0.058, .012), (0.048, .022), (.000, .028), (.000, .015)]     # back, edge, small bevel, flat front, step down to the lens
 shell_v, shell_f, shell_c = [], [], []
 for sd in (1, -1):
     o = len(shell_v); L = [ring(d, h, sd) for d, h in LAY]; shell_v += [p for q in L for p in q]
@@ -228,29 +241,31 @@ for sd in (1, -1):
             i2 = (i+1) % GN; shell_f.append((o+j*GN+i, o+j*GN+i2, o+(j+1)*GN+i2, o+(j+1)*GN+i))
             shell_c.append(['B2', 'B0', 'B1', 'N1'][j])
     shell_f.append(tuple(o+i for i in range(GN))); shell_c.append('N1')                        # back
-    c = on_curve(*G_C, .060); c.x *= sd; e = o+(len(LAY)-1)*GN; q = len(shell_v); shell_v += ring(0, .060, sd, .5)+[c]       # the lens closes the opening
+    c = on_curve(*G_C, .015); c.x *= sd; e = o+(len(LAY)-1)*GN; q = len(shell_v); shell_v += ring(0, .015, sd, .5)+[c]       # the lens closes the opening
     for i in range(GN):
         i2 = (i+1) % GN; shell_f += [(e+i, e+i2, q+i2, q+i), (q+i, q+i2, q+GN)]; shell_c += [(7, lt)]*2
 # bridge: from one lobe's opening, through a slimmer middle, to the other
 a0, a3 = OPENING[0], OPENING[-1]; sect = [(0, a0), (1, a0), (2, a0)]+[(2, i) for i in OPENING[1:-1]]+[(2, a3), (1, a3), (0, a3)]+[(0, i) for i in OPENING[1:-1]][::-1]
-def at(x, z, h):                # the point h above the hood that ends up at this x and z
+def at(x, z, h, to=None):       # the point h above the hood that ends up at this x and z; to: then straight in or out to this height
     u, w = x, z
     for _ in range(14):
         p = on_curve(u, w, h); u += (x-p.x)*.8; w += (z-p.z)*.6
-    return on_curve(u, w, h)
+    return on_curve(u, w, h if to is None else to)
 zt, zb = 2.243, 2.125; ns = len(sect); NL = len(LAY)*GN+GN+1
-prof = [(zt, -.060), (zt, .062), (zt-.010, .074), (zt-.045, .074), (zb+.045, .074), (zb+.010, .074), (zb, .062), (zb, -.060), (zb+.045, -.060), (zt-.045, -.060)]
-m0 = len(shell_v); shell_v += [at(0, z, h) for z, h in prof]
+zm = (zt+zb)/2; prof = [(zt, .016), (zt, .016), (zt-.010, .028), (zt-.036, .028), (zm, .028), (zb+.036, .028), (zb+.010, .028), (zb, .016), (zb, .016), (zb+.036, .016), (zm, .016), (zt-.036, .016)]
+deep = {i: -.058 for i in (0, 8, 9, 10, 11)}          # the back goes straight into the hood
+m0 = len(shell_v); shell_v += [at(0, z, h, deep.get(i)) for i, (z, h) in enumerate(prof)]
 for sd, o in ((1, 0), (-1, NL)):
     chain = [[o+j*GN+i for j, i in sect]]; ends = [shell_v[i] for i in chain[0]]
     for k, wt, wb in ((.36, .34, .66), (.70, .82, .92)):                      # sections that ease into the middle, for a rounded saddle
         q0 = len(shell_v)
-        for e, (z, h) in zip(ends, prof): w = wt if z > (zt+zb)/2 else wb; shell_v.append(at(e.x*(1-k), e.z+(z-e.z)*w, h))
+        for i, (z, h) in enumerate(prof):
+            e = ends[{0: 1, 8: 7}.get(i, i)]; w = (wt+wb)/2 if z == zm else wt if z > zm else wb; shell_v.append(at(e.x*(1-k), e.z+(z-e.z)*w, h, deep.get(i)))
         chain.append(list(range(q0, q0+ns)))
     chain.append(list(range(m0, m0+ns)))
     for e, g in zip(chain, chain[1:]):
         for k in range(ns):
-            k2 = (k+1) % ns; shell_f.append((e[k], e[k2], g[k2], g[k])); shell_c.append(['B2', 'B0', 'B1', 'B1', 'B1', 'B0', 'B2', 'N1', 'N1', 'N1'][k])
+            k2 = (k+1) % ns; shell_f.append((e[k], e[k2], g[k2], g[k])); shell_c.append(['B2', 'B0', 'B1', 'B1', 'B1', 'B1', 'B0', 'B2', 'N1', 'N1', 'N1', 'N1'][k])
 gog.add(shell_v, shell_f, shell_c, 'Goggles')
 
 # ears: six-sided, angular, leaning slightly back

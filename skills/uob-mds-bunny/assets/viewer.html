@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>UOB bunny low poly model</title>
-<meta name="claude:search" content="Interactive 3D viewer for a rigged low poly bunny mascot with blue goggles, a dark visor face and a pixel scarf. Drag to turn it, switch between twelve animations and poses, including a T-pose, a leap, a peek over a ledge a fist pump and counting on its fingers, and show the plain polygon mesh, wireframe or bones. Flat cel shading with neutral light on a plain grey full-screen stage; a character turntable or model viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for a rigged low poly bunny mascot with blue goggles, a dark visor face and a pixel scarf. Drag to turn it, switch between seventeen animations and poses, recolour the gradient on each part with colour pickers and sliders, save the recoloured model, and show the plain polygon mesh, wireframe or bones. Flat cel shading with neutral light on a plain grey full-screen stage; a character turntable or model viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@600;700&display=swap">
 <style>
@@ -21,12 +21,44 @@ button{font:inherit;min-height:44px;padding:0 16px;border-radius:12px;border:2px
 button:hover{border-color:var(--on)}
 button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#161616}
 button:focus-visible{outline:3px solid #ff8cf8;outline-offset:2px}
+#grad{position:fixed;z-index:2;inset:0 0 0 auto;width:320px;background:#2e2e2e;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+#grad[hidden]{display:none}#grad>*{flex:none}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 0;padding:0 8px;white-space:nowrap}
+h2{font:700 24px/1.1 'Baloo 2',Nunito,sans-serif;margin:0;flex:1}h3{font:inherit;font-weight:700;margin:0}
+#grad p{margin:0;font-size:14px}
+select,textarea{font:inherit;width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:#222;color:var(--ink)}
+textarea{height:96px;padding:8px 12px;font:14px/1.4 ui-monospace,monospace}
+select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ff8cf8;outline-offset:2px}
+#g-bar{height:28px;border-radius:8px}.ends{display:flex;justify-content:space-between;font-size:14px}
+#g-cols{display:flex;gap:6px}#g-cols input{flex:1;height:44px;padding:0;border:2px solid var(--line);border-radius:10px;background:none;cursor:pointer}
+#g-cols input::-webkit-color-swatch-wrapper{padding:3px}#g-cols input::-webkit-color-swatch{border:0;border-radius:6px}
+label.s{display:grid;grid-template-columns:1fr auto;font-size:15px}label.s input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--on)}
+#grad hr{width:100%;margin:2px 0;border:0;border-top:2px solid #4a4a4a}
+@media(min-width:601px){body.g{padding-right:320px}}
+@media(max-width:600px){body.g nav{display:none}#grad{position:static;width:auto;height:50dvh;padding:12px 16px;gap:10px}#grad button{font-size:14px}}
 @media(max-width:600px){button{padding:0;font-size:12.5px;letter-spacing:-.01em}nav{gap:8px;padding:10px;flex-direction:column}nav div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#view{grid-template-columns:repeat(4,minmax(0,1fr))}h1{font-size:28px}header{left:16px;top:12px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head><body>
 <main><header><h1>UOB bunny</h1><p id="stats">Loading</p><p style="max-width:19rem">Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move</p></header><canvas id="c" aria-label="3D model of the bunny"></canvas><div id="msg" role="status">Loading model…</div></main>
 <nav><div id="anims" role="group" aria-label="Animation"></div><div id="view" role="group" aria-label="Display"></div></nav>
+<aside id="grad" aria-label="Gradient controls" hidden>
+<div class="row"><h2>Gradient</h2><button id="g-close" style="flex:none;padding:0 16px">Close</button></div>
+<label>Part, or click it on the bunny<select id="g-part"></select></label>
+<div id="g-bar"></div><div class="ends"><span id="g-from"></span><span id="g-to"></span></div>
+<div id="g-cols" role="group" aria-label="Colours"></div>
+<div class="row"><button id="g-add">Add</button><button id="g-less">Remove</button><button id="g-flip">Flip</button></div>
+<label class="s">Blend point<output id="g-mid-o"></output><input id="g-mid" type="range" min="5" max="95"></label>
+<label class="s">Strength<output id="g-str-o"></output><input id="g-str" type="range" min="0" max="200"></label>
+<button id="g-reset">Reset this part</button>
+<hr><h3>All parts</h3>
+<label class="s">Strength<output id="g-all-o"></output><input id="g-all" type="range" min="0" max="200"></label>
+<button id="g-resetall">Reset everything</button>
+<hr><h3>Keep these colours</h3>
+<div class="row" id="g-saves" hidden><button id="g-glb">Save model</button><button id="g-png">Save texture</button></div>
+<button id="g-copy">Copy settings</button><p id="g-note" role="status">Paste the settings to Claude to build them into every file.</p>
+<textarea id="g-text" aria-label="Settings" readonly hidden></textarea>
+</aside>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -73,6 +105,88 @@ try {
   }
   for (const o of parts) o.add(o.userData.lines);
   const meshView = v => parts.forEach(o => { o.material = v ? clay : o.userData.cel; o.userData.lines.visible = v; o.receiveShadow = !v && o.userData.lit; });
+  // ---- gradients: the texture is redrawn here, with the same layout and the same colour maths as build_bunny.py
+  const DEF = await (await fetch('UOB_Bunny_Gradients.json')).json(), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'uob-bunny-gradients';
+  const PARTS = Object.keys(DEF).filter(k => k !== 'ALL'), ROWS = ['HEAD', 'EAR', 'COLLAR', 'COAT', 'SLEEVE', 'PANTS', 'BELT', 'ZIP', 'GLOVE', 'SHOE', 'VISOR', 'EYES', 'FRAME'];
+  const L = copy(DEF), knobs = ['colors', 'middle', 'strength'], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const changes = () => { const o = {}; if (L.ALL !== DEF.ALL) o.ALL = L.ALL; for (const p of PARTS) if (knobs.some(k => !same(L[p][k], DEF[p][k]))) o[p] = Object.fromEntries(knobs.map(k => [k, L[p][k]])); return o; };
+  const num = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
+  try {        // colours tried earlier in this browser
+    const was = JSON.parse(localStorage.getItem(KEY)) || {}; L.ALL = num(was.ALL, 0, 2, L.ALL);
+    for (const p of PARTS) if (was[p]?.colors?.length > 1 && was[p].colors.every(c => /^#[0-9a-f]{6}$/i.test(c))) Object.assign(L[p], { colors: was[p].colors.slice(0, 6), middle: num(was[p].middle, .05, .95, .5), strength: num(was[p].strength, 0, 2, 1) });
+  } catch {}
+  let map0; gltf.scene.traverse(o => { if (o.isMesh && !map0) map0 = o.material.map; });
+  const sheet = document.createElement('canvas'), W = sheet.width = sheet.height = map0.image.width, g2 = sheet.getContext('2d', { willReadFrequently: true }); g2.drawImage(map0.image, 0, 0);
+  const map = new THREE.CanvasTexture(sheet); for (const k of ['flipY', 'colorSpace', 'wrapS', 'wrapT', 'minFilter', 'magFilter', 'anisotropy', 'channel']) map[k] = map0[k];
+  gltf.scene.traverse(o => { if (o.isMesh && o.material.map) o.material.map = map; });
+  const stops = (p, light = 1) => {        // [position, css colour] along the part
+    const g = L[p], k = g.strength * L.ALL, C = g.colors.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))), mean = [0, 1, 2].map(i => C.reduce((a, c) => a + c[i], 0) / C.length);
+    const at = u => u < .5 ? 2 * u * g.middle : g.middle + (2 * u - 1) * (1 - g.middle), css = c => 'rgb(' + c.map(v => Math.round(Math.min(255, light * v))).join() + ')';
+    const D = C.map(c => c.map((v, i) => Math.min(255, Math.max(0, mean[i] + (v - mean[i]) * k)))), out = D.map((c, i) => [at(i / (D.length - 1)), css(c)]), h = D.length / 2;
+    if (h % 1 === 0) out.splice(h, 0, [g.middle, css(D[h - 1].map((v, i) => (v + D[h][i]) / 2))]);
+    return out;
+  };
+  const fill = (p, x0, y0, x1, y1, x, y, w, h, light) => { const g = g2.createLinearGradient(x0, y0, x1, y1); for (const [t, c] of stops(p, light)) g.addColorStop(t, c); g2.fillStyle = g; g2.fillRect(x, y, w, h); };
+  const G0 = W / 4, GH = Math.floor((W - G0) / ROWS.length), CH = G0 / 8, ART = W - G0, U = .0022;
+  const shape = (pts, c) => { g2.fillStyle = c; g2.beginPath(); for (const [x, y] of pts) g2.lineTo((x - 440) / 370 * W / 2, (y - 670) / 240 * ART); g2.fill(); };
+  function coat() {
+    const y = z => ART - (z / U - 325) / 240 * ART; fill('COAT', 0, y(.76), 0, y(1.243), 0, 0, W / 2, ART);
+    shape([[612, 725], [638, 725], [638, 906], [612, 906]], '#f6f6f5');
+    for (const m of [x => x, x => 1250 - x]) for (const [c, q] of [['#f6f6f5', [[669, 906], [669, 823], [711, 781], [719, 809], [692, 834], [692, 906]]], ['#b8b8b8', [[675, 906], [675, 826], [708, 792], [712, 806], [686, 831], [686, 906]]]]) shape(q.map(([a, b]) => [m(a), b]), c);
+  }
+  function draw(p) {
+    if (p === 'LENS') fill(p, 0, 0, W, 0, 0, W - 8 * CH, W, CH);
+    else if (p === 'SCARF') [1.14, 1, .84].forEach((l, i) => fill(p, 0, 0, W, 0, 0, W - (5 + i) * CH, W, CH, l));
+    else { const i = ROWS.indexOf(p), top = i === ROWS.length - 1 ? 0 : ART - (i + 1) * GH, w = W / 2; fill(p, w + .01 * w, 0, w + .99 * w, 0, w, top, w, ART - i * GH - top); if (p === 'COAT') coat(); }
+    map.needsUpdate = true;
+  }
+  const todo = new Set(PARTS.filter(p => L.ALL !== DEF.ALL || changes()[p])), redraw = () => { todo.forEach(draw); todo.clear(); }; redraw();
+  let part = 'HEAD', saveSoon;
+  const pct = v => Math.round(v * 100) + '%', note = t => $('g-note').textContent = t;
+  function show() {
+    const g = L[part]; $('g-part').value = part; $('g-from').textContent = g.start; $('g-to').textContent = g.end;
+    $('g-bar').style.background = `linear-gradient(90deg,${stops(part).map(([t, c]) => `${c} ${t * 100}%`).join()})`;
+    const box = $('g-cols'); while (box.children.length > g.colors.length) box.lastChild.remove();
+    while (box.children.length < g.colors.length) { const i = box.children.length, e = document.createElement('input'); e.type = 'color'; e.id = 'g-c' + i; e.oninput = () => { L[part].colors[i] = e.value; edited(); }; box.append(e); }
+    g.colors.forEach((c, i) => { const e = box.children[i]; if (e.value !== c.toLowerCase()) e.value = c; e.setAttribute('aria-label', `Colour ${i + 1} of ${g.colors.length}`); });
+    $('g-add').disabled = g.colors.length > 5; $('g-less').disabled = g.colors.length < 3;
+    for (const [id, v] of [['g-mid', g.middle], ['g-str', g.strength], ['g-all', L.ALL]]) { $(id).value = Math.round(v * 100); $(id + '-o').textContent = pct(v); }
+  }
+  function edited(all) {
+    for (const p of all ? PARTS : [part]) todo.add(p); show(); $('g-text').hidden = true;
+    clearTimeout(saveSoon); saveSoon = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(changes())); } catch {} }, 200);
+  }
+  for (const p of PARTS) $('g-part').append(new Option(DEF[p].name, p));
+  $('g-part').onchange = e => { part = e.target.value; show(); };
+  $('g-mid').oninput = e => { L[part].middle = e.target.value / 100; edited(); };
+  $('g-str').oninput = e => { L[part].strength = e.target.value / 100; edited(); };
+  $('g-all').oninput = e => { L.ALL = e.target.value / 100; edited(true); };
+  const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const refit = n => { const C = L[part].colors.map(rgb); L[part].colors = Array.from({ length: n }, (_, i) => { const t = i / (n - 1) * (C.length - 1), k = Math.min(C.length - 2, Math.floor(t)); return hex(C[k].map((v, j) => v + (C[k + 1][j] - v) * (t - k))); }); edited(); };      // same look, more or fewer colours
+  $('g-add').onclick = () => refit(L[part].colors.length + 1); $('g-less').onclick = () => refit(L[part].colors.length - 1);
+  $('g-flip').onclick = () => { L[part].colors.reverse(); L[part].middle = +(1 - L[part].middle).toFixed(2); edited(); };
+  $('g-reset').onclick = () => { L[part] = copy(DEF[part]); edited(); };
+  $('g-resetall').onclick = () => { Object.assign(L, copy(DEF)); edited(true); };
+  $('g-copy').onclick = async () => {
+    const t = JSON.stringify(changes()); if (t === '{}') return note('Nothing is changed yet.');
+    try { await navigator.clipboard.writeText(t); note('Copied. Paste it to Claude to build it into every file.'); } catch { $('g-text').hidden = false; $('g-text').value = t; $('g-text').select(); note('Copy the text below and paste it to Claude.'); }
+  };
+  const png = () => new Promise((ok, no) => { redraw(); sheet.toBlob(b => b ? ok(b) : no(new Error('no image')), 'image/png'); });
+  async function model() {        // the original file with only its picture swapped
+    const src = new Uint8Array(await (await fetch('UOB_Bunny.glb')).arrayBuffer()), pic = new Uint8Array(await (await png()).arrayBuffer()), dv = new DataView(src.buffer);
+    const jl = dv.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(src.subarray(20, 20 + jl))), bin = src.subarray(28 + jl, 28 + jl + dv.getUint32(20 + jl, true)), at = Math.ceil(bin.length / 4) * 4;
+    j.images[0].bufferView = j.bufferViews.push({ buffer: 0, byteOffset: at, byteLength: pic.length }) - 1; j.buffers[0].byteLength = at + pic.length;
+    let txt = new TextEncoder().encode(JSON.stringify(j)); const jn = Math.ceil(txt.length / 4) * 4, bn = Math.ceil((at + pic.length) / 4) * 4, out = new Uint8Array(28 + jn + bn), o = new DataView(out.buffer);
+    out.fill(32, 20, 20 + jn); out.set(txt, 20); out.set(bin, 28 + jn); out.set(pic, 28 + jn + at);
+    [[0, 0x46546C67], [4, 2], [8, out.length], [12, jn], [16, 0x4E4F534A], [20 + jn, bn], [24 + jn, 0x004E4942]].forEach(([p, v]) => o.setUint32(p, v, true));
+    return new Blob([out], { type: 'model/gltf-binary' });
+  }
+  const link = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); } };
+  (window.claude?.use ? window.claude.use('downloads') : Promise.resolve(link)).then(d => {
+    if (!d) return; $('g-saves').hidden = false;
+    const save = (id, filename, make) => $(id).onclick = async () => { note('Preparing the file…'); try { await d.save({ filename, data: await make() }); note(filename + ' is ready.'); } catch { note('The file was not saved. You can still copy the settings.'); } };
+    save('g-glb', 'UOB_Bunny.glb', model); save('g-png', 'UOB_Bunny_Palette.png', png);
+  }).catch(() => {});
   const mats = new Set([clay]); let tris = 0, bones = 0;
   gltf.scene.traverse(o => { if (o.isMesh && o.material !== lines) { mats.add(o.material); o.frustumCulled = false; tris += o.geometry.index.count / 3; } if (o.isBone) bones++; });
   $('stats').textContent = `${tris.toLocaleString()} triangles, ${bones} bones, ${gltf.animations.length} animations`;
@@ -104,6 +218,18 @@ try {
   toggle('Bones', false, v => { helper.visible = v; mats.forEach(m => { m.transparent = v; m.opacity = v ? .25 : 1; m.depthWrite = !v; m.needsUpdate = true; }); });
   const goggles = gltf.scene.getObjectByName('UOB_Bunny_Goggles');
   toggle('Goggles', true, v => goggles.visible = v);
+  const panel = v => { $('grad').hidden = !v; document.body.classList.toggle('g', v); opener.setAttribute('aria-pressed', v); if (v) show(); };
+  const opener = button($('view'), 'Gradient', false, () => panel($('grad').hidden)); $('g-close').onclick = () => { panel(false); opener.focus(); };
+  // a click on the bunny picks that part
+  let down; const ray = new THREE.Raycaster(); canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+  canvas.addEventListener('pointerup', e => {
+    if ($('grad').hidden || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    const b = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam);
+    const own = parts.filter(o => o.isSkinnedMesh && o.visible); own.forEach(o => o.computeBoundingSphere());
+    const hit = ray.intersectObjects(own, false)[0]; if (!hit) return; const { x, y } = hit.uv, r = Math.floor((1 - y) * 32);
+    const p = y < .75 ? x < .5 ? 'COAT' : ROWS[Math.min(ROWS.length - 1, Math.floor((.75 - y) * W / GH))] : r === 7 ? 'LENS' : r > 3 ? 'SCARF' : hit.object.name.includes('Goggles') ? 'FRAME' : hit.object.name.includes('Face') ? 'VISOR' : 'HEAD';
+    part = p; show();
+  });
   button($('view'), 'Move light', false, () => { sunAt += Math.PI / 4; aim(); }).removeAttribute('aria-pressed');
   button($('view'), 'Reset view', false, () => { const d = orbit.enableDamping; orbit.enableDamping = false; orbit.update(); orbit.reset(); orbit.enableDamping = d; }).removeAttribute('aria-pressed');
   toggle('Pause', still, v => mixer.timeScale = v ? 0 : 1); if (still) mixer.timeScale = 0;
@@ -115,7 +241,7 @@ try {
   }
   const watch = new ResizeObserver(size); watch.observe(canvas.parentElement); size();
   const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => { mixer.update(Math.min(clock.getDelta(), .1)); orbit.update(); renderer.render(scene, cam); });
-  window.viewer = { mixer, play, cam, orbit, renderer, scene };
+  renderer.setAnimationLoop(() => { mixer.update(Math.min(clock.getDelta(), .1)); orbit.update(); redraw(); renderer.render(scene, cam); });
+  window.viewer = { redraw, sheet, mixer, play, cam, orbit, renderer, scene };
 } catch (e) { $('msg').textContent = 'The 3D viewer could not start: ' + e.message; }
 </script></body></html>
