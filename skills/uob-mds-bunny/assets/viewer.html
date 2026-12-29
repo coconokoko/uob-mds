@@ -239,7 +239,7 @@ try {
   button($('view'), 'Move light', false, () => { sunAt += Math.PI / 4; aim(); }).removeAttribute('aria-pressed');
   button($('view'), 'Reset view', false, () => { const d = orbit.enableDamping; orbit.enableDamping = false; orbit.update(); orbit.reset(); orbit.enableDamping = d; }).removeAttribute('aria-pressed');
   toggle('Pause', still, v => mixer.timeScale = v ? 0 : 1); if (still) mixer.timeScale = 0;
-  play(keep.name || 'TPose'); if (keep.panel) panel(true); if (still) mixer.setTime(1.4), mixer.timeScale = 0;
+  play(clips.some(c => c.name === keep.name) ? keep.name : 'TPose'); if (keep.panel) panel(true); if (still) mixer.setTime(1.4), mixer.timeScale = 0;
   msg.hidden = true;
   function size() {
     const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;

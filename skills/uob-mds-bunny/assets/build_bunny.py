@@ -352,77 +352,88 @@ for sd, s in ((1, 'L'), (-1, 'R')):
     if CIT: tube([(P3(.652), .126, .128), (P3(.778), .127, .129)], 10, NV, f'Hand_{s}', f)
     else: tube([(P3(.650), .112, .114), (P3(.667), .127, .129), (P3(.765), .127, .129), (P3(.783), .110, .110)], 12, WH, f'Hand_{s}', f)       # the cuff belongs to the glove and turns with the hand
     H = lambda x, y, d=0: P3(.868+AS+(449-y)*HK)+f*((302-x)*HK)+n*(d*HK)
-    RG = [[P3(x+AS)+f*cos(2*pi*(k+.5)/12)*w+n*sin(2*pi*(k+.5)/12)*t for k in range(12)] for x, w, t in ((.755, .055, .055), (.800, .086, .080), (.850, .098, .086))]; HID = 2 if CIT else 0      # HID: rings hidden in the cuff, left out
-    # one continuous skin: palm, a shared row of knuckles for the four fingers, and an opening in the side for the thumb
-    FG = (('Index', (238, 262, -9), (207, 112, -9), 40, 40), ('Middle', (308, 238, -9), (310, 82, -9), 41, 41), ('Ring', (372, 252, -9), (410, 117, -9), 38, 38), ('Pinky', (418, 288, -9), (480, 195, -9), 35, 36), ('Thumb', (196, 342, 12), (112, 273, 42), 37, 45))
-    bx, by = [q[1][0] for q in FG[:4]], [q[1][1] for q in FG[:4]]
-    for y, lo, hi, t, tb in ((440, 102, 103, 72, 72), (402, 130, 134, 92, 75), (362, 132, 150, 96, 75), (None, 125, 153, 88, 71)):      # t: depth on the palm side, tb: on the back, one smooth arc from the cuff into the fingers
-        sq = lambda v: math.copysign(abs(v)**.82, v); r_ = []
-        for k in range(12):
-            x = 302+(hi-lo)/2-sq(cos(2*pi*(k+.5)/12))*(hi+lo)/2; r_.append(H(x, lerp1(x, bx, by)+50 if y is None else y+max(0, x-302)/150*{440: 0, 402: 14, 362: 26}[y], sq(sin(2*pi*(k+.5)/12))*(t if k < 6 else tb)))
-        RG.append(r_)
-    vs = [v for r_ in RG for v in r_]; wt = [{f'Hand_{s}': 1} for v in vs]; hole = {(r_, k) for r_ in (4, 5) for k in (10, 11, 0)}
-    fc = [(r_*12+k, r_*12+(k+1) % 12, (r_+1)*12+(k+1) % 12, (r_+1)*12+k) for r_ in range(HID, 6) for k in range(12) if (r_, k) not in hole]+([] if CIT else [tuple(range(12))])
-    def put(v, w): vs.append(V(v)); wt.append(w); return len(vs)-1
-    OCT = [(cos(rad(q)), sin(rad(q))) for q in (157.5, 112.5, 67.5, 22.5, -22.5, -67.5, -112.5, -157.5)]       # across (index side first), towards the palm
-    SEC = [(cos(rad(q)), sin(rad(q))) for q in (150, 90, 30, -30, -90, -150)] if CIT else OCT; NS = len(SEC)       # cross-section of a finger beyond its root
-    K = {}
-    for nm, b_, t_, rr, r0 in FG:   # base point, middle of the rounded tip, radius; the thumb leans towards the palm
-        k1, tc = H(*b_), H(*t_); tc = k1+(tc-k1)*(.80 if nm != 'Thumb' else .90); rr *= FAT; r0 *= FAT; fd = (tc-k1).normalized(); ln = (tc-k1).length+rr*HK; k2 = k1+fd*ln*(.50 if nm != 'Thumb' else .46); k3 = k1+fd*ln; J[s]['fing'][nm] = (k1, k2, k3)
-        nn = (n-fd*n.dot(fd)).normalized(); ac = nn.cross(fd); ac = ac if ac.dot(f) < 0 else -ac       # across: from the index side to the pinky side
-        K[nm] = (k1, fd, ac, nn, (k2-k1).length, ln, rr*HK, r0*HK)
-    def web(p, q):                  # a line halfway between two fingers: (point, direction, unit vector from p to q)
-        c = (K[p][0]+K[q][0])/2; d = (K[p][1]+K[q][1]).normalized(); u = K[q][0]-K[p][0]; return c, d, (u-d*u.dot(d)).normalized()
-    WB = [web(p, q) for p, q in zip(FN4, FN4[1:])]
-    sh = [[put(c+d*.012+n*(e*.037), {f'Hand_{s}': .5, f'{p}1_{s}': .25, f'{q}1_{s}': .25}) for e in (1, -1)] for (c, d, u), p, q in zip(WB, FN4, FN4[1:])]
-    front, back = [], []
-    def fw(co, s, nm):
-        k1, fd, L1 = K[nm][0], K[nm][1], K[nm][4]; q = (co-k1).dot(fd); k = max(0, min(1, (q-L1)/.036+.5)); h = max(0, min(1, q/.036+.5)); return {f'Hand_{s}': 1-h, f'{nm}1_{s}': h*(1-k), f'{nm}2_{s}': h*k}
-    def skin_finger(nm, base, stations, fit):
-        k1, fd, ac, nn, L1, ln, R1, R0 = K[nm]; last = base
-        for q, r_ in stations:
-            cur = []
-            for x, y in SEC: v = fit(k1+fd*q+ac*(x*r_)+nn*(y*r_)); cur.append(put(v, fw(v, s, nm)))
-            fc.extend([(last[k], last[(k+1) % NS], cur[(k+1) % NS], cur[k]) for k in range(NS)] if len(last) == NS else zip_loops(vs, last, cur)); last = cur
-        fc.append(tuple(last))
-    def tip(L1, ln, R1): return [(L1-.012, R1), (L1+.012, R1), (ln-R1*.62, R1*.97), (ln-R1*.06, R1*.50)] if CIT else [(L1-.010, R1), (L1+.010, R1), (ln-R1*.92, R1), (ln-R1*.45, R1*.87), (ln-R1*.12, R1*.56), (ln, R1*.22)]
-    for i, nm in enumerate(FN4):
-        k1, fd, ac, nn, L1, ln, R1, R0 = K[nm]
-        def own(j, i=i, nm=nm):     # corner j of the finger's root, where it is not shared with a neighbour
-            x, y = OCT[j]; v = k1+ac*(x*R0)+nn*(y*R0); return put(v, fw(v, s, nm))
-        m_ = [own(j) for j in (1, 2, 5, 6)]; lf = sh[i-1] if i else [own(0), own(7)]; rt = sh[i] if i < 3 else [own(3), own(4)]
-        def fit(v, i=i):            # keep to the finger's own side of the webs
-            for j, sg in ((i-1, 1), (i, -1)):
-                if 0 <= j < 3: c, d, u = WB[j]; e = (v-c).dot(u)*sg; v = v+u*(sg*max(0, .0035-e))
-            return v
-        skin_finger(nm, [lf[0], m_[0], m_[1], rt[0], rt[1], m_[2], m_[3], lf[1]], [(.038, R0)]+tip(L1, ln, R1), fit)
-        front += [lf[0], m_[0], m_[1]]; back += [lf[1], m_[3], m_[2]]
-        if i == 3: front.append(rt[0]); back.append(rt[1])
-    # a row of knuckles just behind the fingers, one point for each point of their roots, so that nothing fans into the valleys
-    BK, BW, UP = 61, 57, 22     # depth of the back at a finger and between two, distance behind the finger roots (sheet pixels)
-    def knuckle(i, side):       # i counts the points along the row: every third one lies between two fingers
-        o_ = front[i] if side > 0 else back[i]; v = vs[o_]; j = i//3; mid = i % 3 == 0; end = i in (0, 12)
-        if mid and not end: nm = (FN4[j-1], FN4[j]); w = {f'Hand_{s}': .84, f'{nm[0]}1_{s}': .08, f'{nm[1]}1_{s}': .08}; d = WB[j-1][1]
-        else: nm = FN4[min(3, j)]; w = {f'Hand_{s}': .84, f'{nm}1_{s}': .16}; d = K[nm][1]
-        v = v-d*((UP+(8 if mid and not end else 0))*HK); dep = {1: (66, 60), -1: (BK, BW)}[side][1 if mid else 0]
-        if end: v = v+n*(side*7*HK)+f*((5 if i == 0 else -9)*HK)
-        else: v = v+n*(side*dep*HK-(v-P3(0)).dot(n))
-        return put(v, w)
-    kf = [knuckle(i, 1) for i in range(13)]; kb = [knuckle(i, -1) for i in range(13)]; A_, B_ = kf+kb[::-1], front+back[::-1]
-    fc.extend((A_[k], A_[(k+1) % 26], B_[(k+1) % 26], B_[k]) for k in range(26))
-    fc.extend(zip_loops(vs, [72+k for k in range(12)], A_))
-    k1, fd, ac, nn, L1, ln, R1, R0 = K['Thumb']
-    far_q, seen = [-1]*NS, [0]
-    def clear(v):                   # the thumb's first rings stay outside the palm, and each ring lies further out than the last
-        j = seen[0] % NS; seen[0] += 1
-        o_ = v-H(180, 272); e = o_.dot(f*.86-a*.51)-(.004+.30*max(0, o_.dot(f*.51+a*.86)))         # a V-shaped web towards the index finger
-        v = v+(f*.86-a*.51)*max(0, -e)
-        for _ in range(40):
-            y = 449-((v-P3(.868+AS)).dot(a))/HK; x = 302-(v-P3(0)).dot(f)/HK
-            if x < lerp1(y, (262, 304, 352, 402), (186, 176, 168, 170))-3: break
-            v = v+fd*(1*HK)
-        q = (v-k1).dot(fd); w_ = max(q, far_q[j]+.013); far_q[j] = w_; return v+fd*(w_-q)
-    skin_finger('Thumb', [4*12+10, 4*12+11, 4*12, 4*12+1, 5*12+1, 6*12+1, 6*12, 6*12+11, 6*12+10, 5*12+10], [(.046, R0*.94)]+tip(L1+.006, ln, R1), clear)
+    if CIT:                         # a mitten: rings from the cuff to the tip, and a thumb grown out of an opening in its side
+        vs, wt, fc = [], [], []; NM = 10; sq = lambda v: math.copysign(abs(v)**.82, v); F1, F2, HD_ = f'Fingers1_{s}', f'Fingers2_{s}', f'Hand_{s}'
+        MR = ((475, 302, 84, 72, 72, {HD_: 1}), (440, 302, 104, 76, 74, {HD_: 1}), (385, 306, 134, 88, 78, {HD_: 1}), (300, 314, 142, 92, 78, {HD_: .5, F1: .5}), (215, 317, 130, 86, 72, {F1: .5, F2: .5}), (145, 316, 100, 68, 58, {F2: 1}), (108, 315, 52, 36, 32, {F2: 1}))
+        for y, cx, hw, t, tb, w in MR:      # place along the hand, middle, half width, depth on the palm side and on the back
+            for k in range(NM): q = 2*pi*(k+.5)/NM; vs.append(H(cx-sq(cos(q))*hw, y, sq(sin(q))*(t if sin(q) > 0 else tb))); wt.append(w)
+        fc = [(r_*NM+k, r_*NM+(k+1) % NM, (r_+1)*NM+(k+1) % NM, (r_+1)*NM+k) for r_ in range(len(MR)-1) for k in range(NM) if not (k == NM-1 and r_ in (1, 2))]+[tuple((len(MR)-1)*NM+k for k in range(NM))]
+        k1, tc = H(196, 342, 12), H(108, 268, 40); fd = (tc-k1).normalized(); R0, R1 = 52*HK, 49*HK; ln = (tc-k1).length*.95+R1; k2, k3 = k1+fd*ln*.46, k1+fd*ln
+        nn = (n-fd*n.dot(fd)).normalized(); ac = nn.cross(fd); last = [NM+9, NM, 2*NM, 3*NM, 3*NM+9, 2*NM+9]
+        for d_, r_, w in ((ln*.44, R0, {f'Thumb1_{s}': .5, f'Thumb2_{s}': .5}), (ln-R1*.62, R1*.97, {f'Thumb2_{s}': 1}), (ln-R1*.04, R1*.50, {f'Thumb2_{s}': 1})):
+            cur = [len(vs)+k for k in range(6)]; vs += [k1+fd*d_+ac*(cos(pi*k/3)*r_)+nn*(sin(pi*k/3)*r_) for k in range(6)]; wt += [w]*6; fc.extend(zip_loops(vs, last, cur)); last = cur
+        fc.append(tuple(last)); J[s]['fing'] = {'Fingers': (H(314, 300), H(317, 215), H(315, 100)), 'Thumb': (k1, k2, k3)}
+    else:
+        RG = [[P3(x+AS)+f*cos(2*pi*(k+.5)/12)*w+n*sin(2*pi*(k+.5)/12)*t for k in range(12)] for x, w, t in ((.755, .055, .055), (.800, .086, .080), (.850, .098, .086))]
+        # one continuous skin: palm, a shared row of knuckles for the four fingers, and an opening in the side for the thumb
+        FG = (('Index', (238, 262, -9), (207, 112, -9), 40, 40), ('Middle', (308, 238, -9), (310, 82, -9), 41, 41), ('Ring', (372, 252, -9), (410, 117, -9), 38, 38), ('Pinky', (418, 288, -9), (480, 195, -9), 35, 36), ('Thumb', (196, 342, 12), (112, 273, 42), 37, 45))
+        bx, by = [q[1][0] for q in FG[:4]], [q[1][1] for q in FG[:4]]
+        for y, lo, hi, t, tb in ((440, 102, 103, 72, 72), (402, 130, 134, 92, 75), (362, 132, 150, 96, 75), (None, 125, 153, 88, 71)):      # t: depth on the palm side, tb: on the back, one smooth arc from the cuff into the fingers
+            sq = lambda v: math.copysign(abs(v)**.82, v); r_ = []
+            for k in range(12):
+                x = 302+(hi-lo)/2-sq(cos(2*pi*(k+.5)/12))*(hi+lo)/2; r_.append(H(x, lerp1(x, bx, by)+50 if y is None else y+max(0, x-302)/150*{440: 0, 402: 14, 362: 26}[y], sq(sin(2*pi*(k+.5)/12))*(t if k < 6 else tb)))
+            RG.append(r_)
+        vs = [v for r_ in RG for v in r_]; wt = [{f'Hand_{s}': 1} for v in vs]; hole = {(r_, k) for r_ in (4, 5) for k in (10, 11, 0)}
+        fc = [(r_*12+k, r_*12+(k+1) % 12, (r_+1)*12+(k+1) % 12, (r_+1)*12+k) for r_ in range(6) for k in range(12) if (r_, k) not in hole]+[tuple(range(12))]
+        def put(v, w): vs.append(V(v)); wt.append(w); return len(vs)-1
+        OCT = [(cos(rad(q)), sin(rad(q))) for q in (157.5, 112.5, 67.5, 22.5, -22.5, -67.5, -112.5, -157.5)]       # across (index side first), towards the palm
+        K = {}
+        for nm, b_, t_, rr, r0 in FG:   # base point, middle of the rounded tip, radius; the thumb leans towards the palm
+            k1, tc = H(*b_), H(*t_); tc = k1+(tc-k1)*(.80 if nm != 'Thumb' else .90); rr *= FAT; r0 *= FAT; fd = (tc-k1).normalized(); ln = (tc-k1).length+rr*HK; k2 = k1+fd*ln*(.50 if nm != 'Thumb' else .46); k3 = k1+fd*ln; J[s]['fing'][nm] = (k1, k2, k3)
+            nn = (n-fd*n.dot(fd)).normalized(); ac = nn.cross(fd); ac = ac if ac.dot(f) < 0 else -ac       # across: from the index side to the pinky side
+            K[nm] = (k1, fd, ac, nn, (k2-k1).length, ln, rr*HK, r0*HK)
+        def web(p, q):                  # a line halfway between two fingers: (point, direction, unit vector from p to q)
+            c = (K[p][0]+K[q][0])/2; d = (K[p][1]+K[q][1]).normalized(); u = K[q][0]-K[p][0]; return c, d, (u-d*u.dot(d)).normalized()
+        WB = [web(p, q) for p, q in zip(FN4, FN4[1:])]
+        sh = [[put(c+d*.012+n*(e*.037), {f'Hand_{s}': .5, f'{p}1_{s}': .25, f'{q}1_{s}': .25}) for e in (1, -1)] for (c, d, u), p, q in zip(WB, FN4, FN4[1:])]
+        front, back = [], []
+        def fw(co, s, nm):
+            k1, fd, L1 = K[nm][0], K[nm][1], K[nm][4]; q = (co-k1).dot(fd); k = max(0, min(1, (q-L1)/.036+.5)); h = max(0, min(1, q/.036+.5)); return {f'Hand_{s}': 1-h, f'{nm}1_{s}': h*(1-k), f'{nm}2_{s}': h*k}
+        def skin_finger(nm, base, stations, fit):
+            k1, fd, ac, nn, L1, ln, R1, R0 = K[nm]; last = base
+            for q, r_ in stations:
+                cur = []
+                for x, y in OCT: v = fit(k1+fd*q+ac*(x*r_)+nn*(y*r_)); cur.append(put(v, fw(v, s, nm)))
+                fc.extend([(last[k], last[(k+1) % 8], cur[(k+1) % 8], cur[k]) for k in range(8)] if len(last) == 8 else zip_loops(vs, last, cur)); last = cur
+            fc.append(tuple(last))
+        def tip(L1, ln, R1): return [(L1-.010, R1), (L1+.010, R1), (ln-R1*.92, R1), (ln-R1*.45, R1*.87), (ln-R1*.12, R1*.56), (ln, R1*.22)]
+        for i, nm in enumerate(FN4):
+            k1, fd, ac, nn, L1, ln, R1, R0 = K[nm]
+            def own(j, i=i, nm=nm):     # corner j of the finger's root, where it is not shared with a neighbour
+                x, y = OCT[j]; v = k1+ac*(x*R0)+nn*(y*R0); return put(v, fw(v, s, nm))
+            m_ = [own(j) for j in (1, 2, 5, 6)]; lf = sh[i-1] if i else [own(0), own(7)]; rt = sh[i] if i < 3 else [own(3), own(4)]
+            def fit(v, i=i):            # keep to the finger's own side of the webs
+                for j, sg in ((i-1, 1), (i, -1)):
+                    if 0 <= j < 3: c, d, u = WB[j]; e = (v-c).dot(u)*sg; v = v+u*(sg*max(0, .0035-e))
+                return v
+            skin_finger(nm, [lf[0], m_[0], m_[1], rt[0], rt[1], m_[2], m_[3], lf[1]], [(.038, R0)]+tip(L1, ln, R1), fit)
+            front += [lf[0], m_[0], m_[1]]; back += [lf[1], m_[3], m_[2]]
+            if i == 3: front.append(rt[0]); back.append(rt[1])
+        # a row of knuckles just behind the fingers, one point for each point of their roots, so that nothing fans into the valleys
+        BK, BW, UP = 61, 57, 22     # depth of the back at a finger and between two, distance behind the finger roots (sheet pixels)
+        def knuckle(i, side):       # i counts the points along the row: every third one lies between two fingers
+            o_ = front[i] if side > 0 else back[i]; v = vs[o_]; j = i//3; mid = i % 3 == 0; end = i in (0, 12)
+            if mid and not end: nm = (FN4[j-1], FN4[j]); w = {f'Hand_{s}': .84, f'{nm[0]}1_{s}': .08, f'{nm[1]}1_{s}': .08}; d = WB[j-1][1]
+            else: nm = FN4[min(3, j)]; w = {f'Hand_{s}': .84, f'{nm}1_{s}': .16}; d = K[nm][1]
+            v = v-d*((UP+(8 if mid and not end else 0))*HK); dep = {1: (66, 60), -1: (BK, BW)}[side][1 if mid else 0]
+            if end: v = v+n*(side*7*HK)+f*((5 if i == 0 else -9)*HK)
+            else: v = v+n*(side*dep*HK-(v-P3(0)).dot(n))
+            return put(v, w)
+        kf = [knuckle(i, 1) for i in range(13)]; kb = [knuckle(i, -1) for i in range(13)]; A_, B_ = kf+kb[::-1], front+back[::-1]
+        fc.extend((A_[k], A_[(k+1) % 26], B_[(k+1) % 26], B_[k]) for k in range(26))
+        fc.extend(zip_loops(vs, [72+k for k in range(12)], A_))
+        k1, fd, ac, nn, L1, ln, R1, R0 = K['Thumb']
+        far_q, seen = [-1]*8, [0]
+        def clear(v):                   # the thumb's first rings stay outside the palm, and each ring lies further out than the last
+            j = seen[0] % 8; seen[0] += 1
+            o_ = v-H(180, 272); e = o_.dot(f*.86-a*.51)-(.004+.30*max(0, o_.dot(f*.51+a*.86)))         # a V-shaped web towards the index finger
+            v = v+(f*.86-a*.51)*max(0, -e)
+            for _ in range(40):
+                y = 449-((v-P3(.868+AS)).dot(a))/HK; x = 302-(v-P3(0)).dot(f)/HK
+                if x < lerp1(y, (262, 304, 352, 402), (186, 176, 168, 170))-3: break
+                v = v+fd*(1*HK)
+            q = (v-k1).dot(fd); w_ = max(q, far_q[j]+.013); far_q[j] = w_; return v+fd*(w_-q)
+        skin_finger('Thumb', [4*12+10, 4*12+11, 4*12, 4*12+1, 5*12+1, 6*12+1, 6*12, 6*12+11, 6*12+10, 5*12+10], [(.046, R0*.94)]+tip(L1+.006, ln, R1), clear)
     used = sorted({i for q in fc for i in q}); mp = {o: i for i, o in enumerate(used)}; wl = iter([wt[i] for i in used])
     body.add([vs[i] for i in used], [tuple(mp[i] for i in q) for q in fc], WH, lambda co, wl=wl: next(wl))
     J[s]['td'] = (J[s]['fing']['Thumb'][2]-J[s]['fing']['Thumb'][0]).normalized()
@@ -555,10 +566,10 @@ if CIT:
         for n_, b in (('sh', 'UpperArm'), ('el', 'UpperArm'), ('wr', 'Forearm'), ('hip', 'Thigh'), ('kn', 'Shin'), ('an', 'Foot'), ('toe', 'Foot')): j_[n_] = sized(f'{b}_{s_}', j_[n_])
         j_['fing'] = {n_: tuple(sized(f'Hand_{s_}', q) for q in t_) for n_, t_ in j_['fing'].items()}
 def soften_gloves(o, rounds=4):    # let the light run smoothly from the palm into the fingers: average the glove's shading normals with their neighbours
-    me = o.data; names = {g.index: g.name for g in o.vertex_groups}; hand = ('Hand', 'Index', 'Middle', 'Ring', 'Pinky', 'Thumb')
+    me = o.data; names = {g.index: g.name for g in o.vertex_groups}; hand = ('Hand', 'Fingers', 'Index', 'Middle', 'Ring', 'Pinky', 'Thumb')
     near = [set() for _ in me.vertices]
     for e in me.edges: a, b = e.vertices; near[a].add(b); near[b].add(a)
-    todo, glove = [i for i, v in enumerate(me.vertices) if any(names[g.group].startswith('Index1') for g in v.groups)], set()
+    todo, glove = [i for i, v in enumerate(me.vertices) if any(names[g.group].startswith('Thumb1') for g in v.groups)], set()
     while todo:
         i = todo.pop()
         if i not in glove: glove.add(i); todo += near[i]
@@ -618,7 +629,7 @@ def scarf(P, t, amp=1, k=1):
 def rot_of(r):
     if isinstance(r, Matrix): return r
     return Euler([rad(a) for a in r]).to_matrix()
-MOVE = {'Root': SZ['leg'], 'Hips': SZ['leg'], **{f'{x}{i}_{y}': SZ['hand'] for x in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb') for i in (1, 2) for y in 'LR'}}      # shifts written for the mascot, against this body
+MOVE = {'Root': SZ['leg'], 'Hips': SZ['leg'], **{f'{x}{i}_{y}': SZ['hand'] for x in ('Fingers', 'Index', 'Middle', 'Ring', 'Pinky', 'Thumb') for i in (1, 2) for y in 'LR'}}      # shifts written for the mascot, against this body
 def split(v): return v if isinstance(v[0], (tuple, Matrix)) else (v, (0, 0, 0))
 def deform(P, name):            # armature-space transform of a posed bone
     b = ad.bones[name]; r, l = split(P.get(name, (0, 0, 0))); l = V(l)*MOVE.get(name, 1); h = b.head_local
@@ -647,10 +658,14 @@ def reach(P, s, wrist, along, palm, pole=None, local=False, limit=48, most=.985)
 FN = ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb')
 OPEN = (-3, -3)*4+(0, 0, 0); REST = (14, 24, 18, 28, 22, 32, 26, 34, .2, 0, .45); FIST = (86, 98)*4+(1, 0, 1); HOLD = (20, 66)*4+(0, 0, 1); OKAY = (52, 74, 4, 8, 0, 4, -3, 0, 0, 1, 0)
 T1, T2 = V((.45, -.10, .80)), V((.20, -.96, .10))        # directions of the two thumb joints in a fist, along (arm, thumb side, palm)
+if CIT: T1, T2 = V((.55, .26, .79)).normalized(), V((.50, -.22, .84)).normalized()        # beside the closed mitten, not under it
+MIT = (.74, .80)                # how far a mitten bends at its two joints, against a finger
 def hand_pose(P, s, g):
     j = J[s]; ax = j['a'].cross(j['n']); B = Matrix((j['a'], j['f'], j['n'])).transposed()
     RR = {}
-    for i, nm in enumerate(FN[:4]):
+    if CIT:                     # a mitten bends as one, and less far, being thicker
+        a, b = sum(g[0:8:2])/4*MIT[0], sum(g[1:8:2])/4*MIT[1]; P[f'Fingers1_{s}'] = (Matrix.Rotation(rad(a), 3, ax), (0, 0, 0)); P[f'Fingers2_{s}'] = (Matrix.Rotation(rad(b), 3, ax), (0, 0, 0))
+    for i, nm in enumerate(FN[:4] if not CIT else ()):
         a, b, c = j['fing'][nm]; fd = (c-a).normalized(); w = math.atan2(fd.dot(j['f']), fd.dot(j['a'])); k = 1-.9*max(g[10], smooth(30, 80, g[2*i]))
         In = fd.rotation_difference(j['a']*cos(w*k)+j['f']*sin(w*k)).to_matrix()                # curled fingers swing in beside each other
         r1, r2 = Matrix.Rotation(rad(g[2*i]), 3, ax) @ In, Matrix.Rotation(rad(g[2*i]+g[2*i+1]), 3, ax) @ In; RR[nm] = r1, r2
@@ -661,17 +676,17 @@ def hand_pose(P, s, g):
         a, b, c = j['fing']['Index']; r1, r2 = RR['Index']; tip = a+r1 @ (b-a)+r2 @ (c-b)*.86-j['a']*.063*SZ['hand']
         e1 = (B @ V((.62, .42, .62))).normalized(); e2 = (tip-(k1+e1*(k2-k1).length)).normalized(); d1, d2 = d1.lerp(e1, o).normalized(), d2.lerp(e2, o).normalized()
     R1, R2 = td.rotation_difference(d1).to_matrix(), td.rotation_difference(d2).to_matrix()
-    P[f'Thumb1_{s}'] = (R1, tuple(B @ V((.0, -.014, .048))*t)); P[f'Thumb2_{s}'] = (R1.transposed() @ R2, (0, 0, 0))
+    P[f'Thumb1_{s}'] = (R1, tuple(B @ V((.0, -.014, .048))*(0 if CIT else t))); P[f'Thumb2_{s}'] = (R1.transposed() @ R2, (0, 0, 0))
 def base(s, swing=0, bend=0, out=0):
     """Relaxed arm hanging from the T-pose: wrist, hand direction, palm. swing: degrees, forward is negative."""
     sd = 1 if s == 'L' else -1; a = rad(37+out); Rx = Matrix.Rotation(rad(swing), 3, 'X')
     return (J[s]['sh']+Rx @ V((sd*sin(a), -.10*bend, -cos(a)))*(.515-.06*bend)*SZ['arm'], Rx @ V((sd*.30, -.10-.5*bend, -1)), V((-sd, -.15, -.25)))
 def hang(P, s, **k): w, a, p = base(s, **k); reach(P, s, w, a, p, ((.4 if s == 'L' else -.4), 1, 0), local=True)
-OUTER = .035 if WHO == 'child' else 0                       # raised hands this much further out, clear of the head
+OUTER = .055 if WHO == 'child' else 0                       # raised hands this much further out, clear of the head
 def lift(P, s, e, wrist, along, palm, grip=OPEN, **k):
     """Blend an arm from hanging (e=0) to a raised pose (e=1), in the chest's own space, swinging out around the head."""
     sd = 1 if s == 'L' else -1; m = lambda v, z=0: V((v[0]*sd, v[1], v[2]+z)); arc = 4*e*(1-e); w, a, p = base(s, **k); lo = V((sd*.4, 1, 0)).lerp(V((sd*.5, .3, -1)), e)
-    reach(P, s, w.lerp(J[s]['sh']+(m(wrist, LONG)-SH0[s])*SZ['arm']+V((sd*OUTER, 0, 0)), e)+V((sd*.08, -.05, 0))*arc*SZ['arm'], a.lerp(m(along), e)+V((sd*.6, -.3, 0))*arc, p.lerp(m(palm), e)+V((0, -.4, 0))*arc, lo, local=True, most=.985-.03*e)
+    reach(P, s, w.lerp(J[s]['sh']+(m(wrist, LONG)-SH0[s])*SZ['arm']+V((sd*OUTER, 0, -OUTER*1.4)), e)+V((sd*.08, -.05, 0))*arc*SZ['arm'], a.lerp(m(along), e)+V((sd*.6, -.3, 0))*arc, p.lerp(m(palm), e)+V((0, -.4, 0))*arc, lo, local=True, most=.985-.03*e)
     P.setdefault('grip', {})[s] = mix(REST, grip, e)
 def mix(a, b, k): return tuple(x+(y-x)*k for x, y in zip(a, b))
 FACE_BLEND = 12                 # frames (of 30 a second) to go from one expression to the next
@@ -701,7 +716,7 @@ def animate(name, n, fn):
             last[pb.name] = q; pb.rotation_quaternion = q; pb.location = M.inverted() @ V(l)
             pb.scale = P.get('scale', {}).get(pb.name, (1, 1, 1))
             pb.keyframe_insert('rotation_quaternion', frame=f)
-            if pb.name in ('Root', 'Hips', 'Pixel1', 'Pixel2', 'UpperArm_L', 'UpperArm_R', *(f'{x}1_{y}' for x in FN for y in 'LR')): pb.keyframe_insert('location', frame=f)
+            if pb.name in ('Root', 'Hips', 'Pixel1', 'Pixel2', 'UpperArm_L', 'UpperArm_R', *(f'{x}1_{y}' for x in (*FN, 'Fingers') for y in 'LR')): pb.keyframe_insert('location', frame=f)
             if pb.name == 'Hips': pb.keyframe_insert('scale', frame=f)
     on = lambda k, f: top[k] if looks[max(0, f)//2*2].get(k, 0) > top[k]*.5 else 0
     curve = {k: eased([on(k, min(n, f+FACE_BLEND//2)) for f in range(n+1)]) for k in SH}; LOOKS[name] = {f: {k: curve[k][f] for k in SH} for f in range(n+1)}
@@ -877,7 +892,7 @@ animate('Idle', IDLE, idle); animate('Talk', 120, talk); animate('Sad', 120, sad
 animate('Walk', 120, gait(34, 30, .03, 3, 18, False, 120, ((0, 0, 0), (12, .65, .15), (44, 0, 0), (62, -.55, .1), (90, 0, 0)), ((47, 6, 1),)))
 animate('Run', 72, gait(56, 52, .075, 11, 62, True, 72, ((0, 0, 0),), ((34, 5, 1),)))
 animate('Jump', 42, jump); animate('Cheer', 36, cheer)
-animate('Leap', 60, leap); animate('Peek', 120, peek); animate('FistPump', 72, fist_pump); animate('Count', 150, count); animate('OK', 90, okay)
+animate('Leap', 60, leap); animate('Peek', 120, peek); animate('FistPump', 72, fist_pump); CIT or (animate('Count', 150, count), animate('OK', 90, okay))       # both need separate fingers
 animate('Surprised', 78, surprised); animate('Determined', 90, determined); animate('Curious', 120, curious)
 for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
 for k in SH: fo.data.shape_keys.key_blocks[k].value = 0
