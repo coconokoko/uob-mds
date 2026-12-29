@@ -5,7 +5,7 @@ description: The 3D model of Bunny, the UOB mascot and guide character, with its
 
 # Bunny, the UOB mascot
 
-A low poly, rigged and animated model: 5,392 triangles, 47 bones, 15 animations at 30 fps, flat cel shading.
+A low poly, rigged and animated model: 5,392 triangles, 47 bones, 17 animations at 30 fps, flat cel shading.
 
 ## Core rules (always)
 
@@ -28,7 +28,6 @@ A low poly, rigged and animated model: 5,392 triangles, 47 bones, 15 animations 
 
 ## Not decided yet
 
-- **Sad.** The dialogue standard has a `sad` mood; the model has no sad expression yet.
-- **Talking.** There is no talking animation. The mouth opens with the `Mouth_Open` control.
+- **Lip sync.** `Talk` moves the mouth in a fixed rhythm; it is not matched to the words.
 - **Live or image portrait.** Whether the box shows the live model or pictures rendered from it.
 - **Unity and Unreal.** The files are checked in Blender and three.js only.

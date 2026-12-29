@@ -84,7 +84,7 @@ try {
   const advance = mixer.update.bind(mixer);
   let faceOf, from, since = 1; const expo = t => t <= 0 ? 0 : t >= 1 ? 1 : t < .5 ? 2**(20*t-10)/2 : 1-2**(10-20*t)/2;
   mixer.update = d => { advance(d); const look = current && looks.get(name)?.evaluate(current.time); if (look && faceMesh) { const m = faceMesh.morphTargetInfluences; if (faceOf !== name) { from = [...m]; since = 0; faceOf = name; } since = d ? since+d : 1; const k = expo(since/.4); look.forEach((v, i) => m[i] = from[i]+(v-from[i])*k); } return mixer; };
-  const order = ['Idle', 'Wave', 'Walk', 'Run', 'Jump', 'Cheer', 'Leap', 'Peek', 'FistPump', 'Count', 'OK', 'Surprised', 'Determined', 'Curious', 'TPose'], label = n => ({ FistPump: 'Fist pump', TPose: 'T-pose', OK: 'OK sign' })[n] || n;
+  const order = ['Idle', 'Wave', 'Walk', 'Run', 'Jump', 'Cheer', 'Leap', 'Peek', 'FistPump', 'Count', 'OK', 'Surprised', 'Determined', 'Curious', 'Sad', 'Talk', 'TPose'], label = n => ({ FistPump: 'Fist pump', TPose: 'T-pose', OK: 'OK sign' })[n] || n;
   const clips = order.map(n => gltf.animations.find(a => a.name === n)).filter(Boolean);
   function button(box, label, on, click) {
     const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', on);
