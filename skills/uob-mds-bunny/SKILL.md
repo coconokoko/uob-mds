@@ -30,7 +30,7 @@ A low poly, rigged and animated model: 5,408 triangles, 47 bones, 17 animations 
 
 ## Bunny citizens
 
-An adult and a child for the people Bunny meets: 4,462 triangles and 40 bones each. They have no dark face, goggles or scarf, and no UOB marks on their clothes; keep those for Bunny. Bone, animation and face control names match Bunny's, so the same code drives all three. Against Bunny's height, the adult is 1.07 and the child 0.70. For `Peek`, each has its own ledge file. Rebuild them with `python build_bunny.py adult` or `python build_bunny.py child`.
+An adult and a child for the people Bunny meets: 2,198 triangles and 40 bones each, light enough for a small crowd. They have no dark face, goggles or scarf, and no UOB marks on their clothes; keep those for Bunny. Bone, animation and face control names match Bunny's, so the same code drives all three. Against Bunny's height, the adult is 1.07 and the child 0.70. For `Peek`, each has its own ledge file. Rebuild them with `python build_bunny.py adult` or `python build_bunny.py child`.
 
 ## Not decided yet
 

@@ -28,7 +28,7 @@ PAL = dict(W0='F6F6F5', W3='DADADA', W4='CFCFCF',
   V1='11163F', V2='0C1030', GR='B8B8B8', CY='00F2FF')
 SCARF = ['078BEE', '0AA6FA', '1E9CFA', '7C78F8', 'C844F2', 'DC34EA']
 LENS = ['12F2FF', '22B8FF', '4C80FF', '7E62FA', 'AE54F6', 'DC50EE']
-KEYS = list(PAL); GRID = 8; SIZE = 2048; PART = .25
+KEYS = list(PAL); GRID = 8; SIZE = 1024 if CIT else 2048; PART = .25
 hx = lambda h: [int(h[j:j+2], 16)/255 for j in (0, 2, 4)]
 def ramp(cols, t):
     t = max(0, min(.9999, t))*(len(cols)-1); i = int(t); a, b = hx(cols[i]), hx(cols[i+1]); return [p+(q-p)*(t-i) for p, q in zip(a, b)]
@@ -175,29 +175,29 @@ def loft(rings, stag=True, cap=(1, 1)):
     if cap[0]: f.append(tuple(range(n)))
     if cap[1]: f.append(tuple((len(rings)-1)*n+i for i in range(n)))
     return [v for r in rings for v in r], f
-def lathe(prof, n, color, weight, c=(0, 0), oval=.86, stag=True, shape=None):
+def lathe(prof, n, color, weight, c=(0, 0), oval=.86, stag=True, shape=None, cap=(1, 1)):
     R = []
     for q, (r, z) in enumerate(prof):
         o = .5*(q % 2) if stag else (.5 if n % 4 else 0); k = 1/cos(pi/n) if stag and q % 2 and n % 4 == 0 else 1
         R.append([V((c[0]+r*k*sin(2*pi*(i+o)/n), c[1]-r*oval*cos(2*pi*(i+o)/n)*(shape(q, cos(2*pi*(i+o)/n)) if shape else 1), z)) for i in range(n)])
-    vs, f = loft(R, stag); body.add(vs, f, color, weight); return vs, f
-def tube(rings, n, color, weight, up, stag=False, turn=.5):
+    vs, f = loft(R, stag, cap); body.add(vs, f, color, weight); return vs, f
+def tube(rings, n, color, weight, up, stag=False, turn=.5, cap=(1, 1)):
     """rings: [(centre, r across, r along up)]"""
     P = [V(r[0]) for r in rings]; R = []
     for i, (c, rx, ry) in enumerate(rings):
         t = (P[min(i+1, len(P)-1)]-P[max(i-1, 0)]).normalized(); x = V(up).cross(t).normalized(); y = t.cross(x); o = turn+(.5*(i % 2) if stag else 0)
         R.append([P[i]+x*cos(2*pi*(k+o)/n)*rx+y*sin(2*pi*(k+o)/n)*ry for k in range(n)])
-    vs, f = loft(R, stag); body.add(vs, f, color, weight)
+    vs, f = loft(R, stag, cap); body.add(vs, f, color, weight)
 
 # ---------------------------------------------------------------- head
-HP = [(.24, 1.326), (.41, 1.364), (.522, 1.436), (.584, 1.55), (.612, 1.67), (.606, 1.80), (.572, 1.945), (.475, 2.085), (.335, 2.183), (.17, 2.246)]; NH = 20; HD, HY = .885, .102      # HD: depth against width, HY: how far back the head sits
+HP = [(.24, 1.326), (.41, 1.364), (.522, 1.436), (.584, 1.55), (.612, 1.67), (.606, 1.80), (.572, 1.945), (.475, 2.085), (.335, 2.183), (.17, 2.246)]; NH = 16 if CIT else 20; HD, HY = .885, .102      # HD: depth against width, HY: how far back the head sits
 def smooth_profile(P, n):       # a rounder outline through the same points, for clean shadow edges
     out = []
     for i in range(n):
         t = i/(n-1)*(len(P)-1); k = min(int(t), len(P)-2); u = t-k; a, b, c, d = (P[max(0, min(len(P)-1, k+j))] for j in (-1, 0, 1, 2))
         out.append(tuple(.5*(2*b[m]+(c[m]-a[m])*u+(2*a[m]-5*b[m]+4*c[m]-d[m])*u*u+(3*b[m]-a[m]-3*c[m]+d[m])*u**3) for m in (0, 1)))
     return out
-HP = smooth_profile(HP, 11)
+HP = smooth_profile(HP, 9 if CIT else 11)
 FP = 1.65                       # roundness of the front in plan: 2 is an ellipse, lower curves back sooner at the sides
 def plan(a):                    # direction round the head, 0 = front: (across, forward)
     x, y = sin(a), cos(a); return (x, y if y <= 0 else (1-min(1, abs(x))**FP)**(1/FP))
@@ -300,10 +300,16 @@ for sd, s in ((1, 'L'), (-1, 'R')):
 
 # ---------------------------------------------------------------- torso
 def spine_w(co): k = max(0, min(1, (co.z-.78)/.18)); return {'Hips': 1-k, 'Chest': k}
-jv, jf = lathe([(.405, .76), (.380, .90), (.345, 1.00), (.288, 1.13), (.24, 1.22)], 20, lambda c, n: 'ART' if n.y < 0 else 'B1', spine_w, oval=.80, stag=False)
-jk = BVHTree.FromPolygons(jv, jf); JT = V((0, .1, .95))
-lathe([(.385, .652), (.423, .658), (.423, .818), (.385, .824)], 20, NV, 'Hips', oval=.79, stag=False)
-lathe([(.290, 1.140), (.334, 1.158), (.345, 1.215), (.332, 1.272), (.285, 1.294)], 20, WH, 'Chest', oval=.80, stag=False)
+# the citizens' clothes are simpler: fewer sides and rings, and left open where another part covers them
+if CIT:
+    lathe([(.396, .79), (.345, 1.00), (.24, 1.22)], 12, lambda c, n: 'ART' if n.y < 0 else 'B1', spine_w, oval=.80, stag=False, cap=(0, 0))
+    lathe([(.412, .652), (.423, .815), (.370, .830)], 12, NV, 'Hips', oval=.79, stag=False, cap=(1, 0))
+    lathe([(.265, 1.140), (.340, 1.165), (.340, 1.262), (.280, 1.294)], 12, WH, 'Chest', oval=.80, stag=False, cap=(0, 1))
+else:
+    jv, jf = lathe([(.405, .76), (.380, .90), (.345, 1.00), (.288, 1.13), (.24, 1.22)], 20, lambda c, n: 'ART' if n.y < 0 else 'B1', spine_w, oval=.80, stag=False)
+    jk = BVHTree.FromPolygons(jv, jf); JT = V((0, .1, .95))
+    lathe([(.385, .652), (.423, .658), (.423, .818), (.385, .824)], 20, NV, 'Hips', oval=.79, stag=False)
+    lathe([(.290, 1.140), (.334, 1.158), (.345, 1.215), (.332, 1.272), (.285, 1.294)], 20, WH, 'Chest', oval=.80, stag=False)
 def decal(rows, off, col):      # rows of (left, right) pixel points laid on the jacket
     p = lambda q, o: V((X(q[0]), surf(X(q[0]), Z(q[1]), jk, -.2)-o, Z(q[1])))
     vs = [];
@@ -340,11 +346,13 @@ for sd, s in ((1, 'L'), (-1, 'R')):
     P3 = lambda x, sd=sd: V((sd*x, 0, AZ)); a, f, n = V((sd, 0, 0)), V((0, 0, 1)), V((0, -1, 0))
     J[s] = dict(sh=P3(.25), el=P3(.48), wr=P3(WR), a=a, f=f, n=n, fing={})
     def aw(co, s=s): k = max(0, min(1, (abs(co.x)-.45)/.10)); return {f'UpperArm_{s}': 1-k, f'Forearm_{s}': k}
-    tube([(P3(.14), .096, .096), (P3(.30), .112, .112), (P3(.42), .117, .117), (P3(.54), .116, .116), (P3(.655), .111, .111), (P3(.690), .108, .108), (P3(.720), .098, .098), (P3(.745), .080, .080), (P3(.765), .050, .050)], 12, BL, aw, f)
+    if CIT: tube([(P3(.14), .096, .096), (P3(.41), .117, .117), (P3(.48), .117, .117), (P3(.55), .116, .116), (P3(.71), .104, .104)], 8, BL, aw, f, cap=(0, 0))
+    else: tube([(P3(.14), .096, .096), (P3(.30), .112, .112), (P3(.42), .117, .117), (P3(.54), .116, .116), (P3(.655), .111, .111), (P3(.690), .108, .108), (P3(.720), .098, .098), (P3(.745), .080, .080), (P3(.765), .050, .050)], 12, BL, aw, f)
     # glove, measured from the hand sheet (front view, thumb on the left): HK metres per sheet pixel, 449 = top of the cuff, 302 = middle
-    tube([(P3(.650), .112, .114), (P3(.667), .127, .129), (P3(.765), .127, .129), (P3(.783), .110, .110)], 12, NV if CIT else WH, f'Hand_{s}', f)       # the cuff belongs to the glove and turns with the hand
+    if CIT: tube([(P3(.652), .126, .128), (P3(.778), .127, .129)], 10, NV, f'Hand_{s}', f)
+    else: tube([(P3(.650), .112, .114), (P3(.667), .127, .129), (P3(.765), .127, .129), (P3(.783), .110, .110)], 12, WH, f'Hand_{s}', f)       # the cuff belongs to the glove and turns with the hand
     H = lambda x, y, d=0: P3(.868+AS+(449-y)*HK)+f*((302-x)*HK)+n*(d*HK)
-    RG = [[P3(x+AS)+f*cos(2*pi*(k+.5)/12)*w+n*sin(2*pi*(k+.5)/12)*t for k in range(12)] for x, w, t in ((.755, .055, .055), (.800, .086, .080), (.850, .098, .086))]
+    RG = [[P3(x+AS)+f*cos(2*pi*(k+.5)/12)*w+n*sin(2*pi*(k+.5)/12)*t for k in range(12)] for x, w, t in ((.755, .055, .055), (.800, .086, .080), (.850, .098, .086))]; HID = 2 if CIT else 0      # HID: rings hidden in the cuff, left out
     # one continuous skin: palm, a shared row of knuckles for the four fingers, and an opening in the side for the thumb
     FG = (('Index', (238, 262, -9), (207, 112, -9), 40, 40), ('Middle', (308, 238, -9), (310, 82, -9), 41, 41), ('Ring', (372, 252, -9), (410, 117, -9), 38, 38), ('Pinky', (418, 288, -9), (480, 195, -9), 35, 36), ('Thumb', (196, 342, 12), (112, 273, 42), 37, 45))
     bx, by = [q[1][0] for q in FG[:4]], [q[1][1] for q in FG[:4]]
@@ -354,9 +362,10 @@ for sd, s in ((1, 'L'), (-1, 'R')):
             x = 302+(hi-lo)/2-sq(cos(2*pi*(k+.5)/12))*(hi+lo)/2; r_.append(H(x, lerp1(x, bx, by)+50 if y is None else y+max(0, x-302)/150*{440: 0, 402: 14, 362: 26}[y], sq(sin(2*pi*(k+.5)/12))*(t if k < 6 else tb)))
         RG.append(r_)
     vs = [v for r_ in RG for v in r_]; wt = [{f'Hand_{s}': 1} for v in vs]; hole = {(r_, k) for r_ in (4, 5) for k in (10, 11, 0)}
-    fc = [(r_*12+k, r_*12+(k+1) % 12, (r_+1)*12+(k+1) % 12, (r_+1)*12+k) for r_ in range(6) for k in range(12) if (r_, k) not in hole]+[tuple(range(12))]
+    fc = [(r_*12+k, r_*12+(k+1) % 12, (r_+1)*12+(k+1) % 12, (r_+1)*12+k) for r_ in range(HID, 6) for k in range(12) if (r_, k) not in hole]+([] if CIT else [tuple(range(12))])
     def put(v, w): vs.append(V(v)); wt.append(w); return len(vs)-1
     OCT = [(cos(rad(q)), sin(rad(q))) for q in (157.5, 112.5, 67.5, 22.5, -22.5, -67.5, -112.5, -157.5)]       # across (index side first), towards the palm
+    SEC = [(cos(rad(q)), sin(rad(q))) for q in (150, 90, 30, -30, -90, -150)] if CIT else OCT; NS = len(SEC)       # cross-section of a finger beyond its root
     K = {}
     for nm, b_, t_, rr, r0 in FG:   # base point, middle of the rounded tip, radius; the thumb leans towards the palm
         k1, tc = H(*b_), H(*t_); tc = k1+(tc-k1)*(.80 if nm != 'Thumb' else .90); rr *= FAT; r0 *= FAT; fd = (tc-k1).normalized(); ln = (tc-k1).length+rr*HK; k2 = k1+fd*ln*(.50 if nm != 'Thumb' else .46); k3 = k1+fd*ln; J[s]['fing'][nm] = (k1, k2, k3)
@@ -373,10 +382,10 @@ for sd, s in ((1, 'L'), (-1, 'R')):
         k1, fd, ac, nn, L1, ln, R1, R0 = K[nm]; last = base
         for q, r_ in stations:
             cur = []
-            for x, y in OCT: v = fit(k1+fd*q+ac*(x*r_)+nn*(y*r_)); cur.append(put(v, fw(v, s, nm)))
-            fc.extend([(last[k], last[(k+1) % 8], cur[(k+1) % 8], cur[k]) for k in range(8)] if len(last) == 8 else zip_loops(vs, last, cur)); last = cur
+            for x, y in SEC: v = fit(k1+fd*q+ac*(x*r_)+nn*(y*r_)); cur.append(put(v, fw(v, s, nm)))
+            fc.extend([(last[k], last[(k+1) % NS], cur[(k+1) % NS], cur[k]) for k in range(NS)] if len(last) == NS else zip_loops(vs, last, cur)); last = cur
         fc.append(tuple(last))
-    def tip(L1, ln, R1): return [(L1-.010, R1), (L1+.010, R1), (ln-R1*.92, R1), (ln-R1*.45, R1*.87), (ln-R1*.12, R1*.56), (ln, R1*.22)]
+    def tip(L1, ln, R1): return [(L1-.012, R1), (L1+.012, R1), (ln-R1*.62, R1*.97), (ln-R1*.06, R1*.50)] if CIT else [(L1-.010, R1), (L1+.010, R1), (ln-R1*.92, R1), (ln-R1*.45, R1*.87), (ln-R1*.12, R1*.56), (ln, R1*.22)]
     for i, nm in enumerate(FN4):
         k1, fd, ac, nn, L1, ln, R1, R0 = K[nm]
         def own(j, i=i, nm=nm):     # corner j of the finger's root, where it is not shared with a neighbour
@@ -403,9 +412,9 @@ for sd, s in ((1, 'L'), (-1, 'R')):
     fc.extend((A_[k], A_[(k+1) % 26], B_[(k+1) % 26], B_[k]) for k in range(26))
     fc.extend(zip_loops(vs, [72+k for k in range(12)], A_))
     k1, fd, ac, nn, L1, ln, R1, R0 = K['Thumb']
-    far_q, seen = [-1]*8, [0]
+    far_q, seen = [-1]*NS, [0]
     def clear(v):                   # the thumb's first rings stay outside the palm, and each ring lies further out than the last
-        j = seen[0] % 8; seen[0] += 1
+        j = seen[0] % NS; seen[0] += 1
         o_ = v-H(180, 272); e = o_.dot(f*.86-a*.51)-(.004+.30*max(0, o_.dot(f*.51+a*.86)))         # a V-shaped web towards the index finger
         v = v+(f*.86-a*.51)*max(0, -e)
         for _ in range(40):
@@ -420,10 +429,12 @@ for sd, s in ((1, 'L'), (-1, 'R')):
     J[s].update(hip=V((sd*.187, 0, .70)), kn=V((sd*.195, -.01, .49)), an=V((sd*.203, 0, .31)), toe=V((sd*.224, -.22, .08)))
     def lw(co, s=s): k = max(0, min(1, (.57-co.z)/.10)); return {f'Thigh_{s}': 1-k, f'Shin_{s}': k}
     LG = [(.165, .225, .74, .184), (.164, .222, .64, .187), (.160, .214, .57, .191), (.156, .207, .52, .194), (.153, .202, .463, .197), (.182, .230, .457, .202), (.182, .230, .312, .202), (.152, .200, .306, .202)]     # one piece, cuff included
-    vs, fc = loft([[V((sd*(cx+rx*sin(2*pi*i/16)), -ry*cos(2*pi*i/16), z)) for i in range(16)] for rx, ry, z, cx in LG], False); body.add(vs, fc, BL, lw)
-    BR = [[V((sd*(cx+rx*sin(2*pi*i/16)+.005), cy-ry*cos(2*pi*i/16), z)) for i in range(16)] for rx, ry, z, cx, cy in ((.130, .165, .37, .202, 0), (.158, .205, .300, .204, 0),
+    NL_, NB_ = (10, 12) if CIT else (16, 16)
+    if CIT: LG = [(.165, .225, .74, .184), (.160, .214, .57, .191), (.157, .208, .47, .195), (.186, .238, .306, .205)]      # straight legs, no turn-up
+    vs, fc = loft([[V((sd*(cx+rx*sin(2*pi*i/NL_)), -ry*cos(2*pi*i/NL_), z)) for i in range(NL_)] for rx, ry, z, cx in LG], False, (0, 1) if CIT else (1, 1)); body.add(vs, fc, BL, lw)
+    BR = [[V((sd*(cx+rx*sin(2*pi*i/NB_)+.005), cy-ry*cos(2*pi*i/NB_), z)) for i in range(NB_)] for rx, ry, z, cx, cy in ((.140, .182, .330, .205, 0), (.200, .255, .215, .217, -.016), (.220, .280, .110, .224, -.030), (.204, .262, 0, .224, -.030)) if CIT] or [[V((sd*(cx+rx*sin(2*pi*i/16)+.005), cy-ry*cos(2*pi*i/16), z)) for i in range(16)] for rx, ry, z, cx, cy in ((.130, .165, .37, .202, 0), (.158, .205, .300, .204, 0),
         (.182, .238, .257, .211, -.008), (.214, .268, .185, .222, -.024), (.219, .279, .140, .224, -.030), (.219, .279, .065, .224, -.030), (.208, .264, .010, .224, -.030), (.198, .254, 0, .224, -.030))]
-    vs, fc = loft(BR, False); body.add(vs, fc, WH, f'Foot_{s}')
+    vs, fc = loft(BR, False, (0, 1) if CIT else (1, 1)); body.add(vs, fc, WH, f'Foot_{s}')
 
 # ---------------------------------------------------------------- scarf: flat at the neck, a quarter twist, vertical at the pixel end
 SC = [(a*TK, b*TK, TZ(z)-.065, w*TK, q) for a, b, z, w, q in ((46, 37, 312, 9, 30), (80, 70, 306, 12, 45), (112, 104, 291, 18, 65), (142, 134, 284, 25, 80), (170, 162, 285, 31, 90), (198, 190, 292, 33, 90), (217, 210, 299, 31, 90))]
