@@ -64,16 +64,40 @@ else:
     if WHO == 'adult': ART = [('157F92', [(613, 910), (613, 668), (637, 668), (637, 910)])]+[('F6F6F5', ring_(625, y, 6.5)) for y in (722, 762, 802)]+[('157F92', [(664, 744), (706, 744), (706, 772), (685, 784), (664, 772)]), ('62D3C6', [(664, 744), (706, 744), (706, 750), (664, 750)])]
     else: ART = [('EF8A14', [(573, 866), (573, 834), (597, 794), (653, 794), (677, 834), (677, 866)]), ('FFDC6E', [(597, 794), (653, 794), (655.5, 798), (594.5, 798)])]+[('F6F6F5', q) for x in (607, 643) for q in ([(x-3, 672), (x+3, 672), (x+3, 738), (x-3, 738)], ring_(x, 740, 5))]
 LOOK['SPAN'] = (.72, 1.30) if CIT else (.76, 1.243); LOOK['ART'] = [['#'+c, p] for c, p in ART]
-# other outfits for the same model, each a texture of its own: shirt (hem, middle, neck), trousers (ankles, top), shoes (sole, top)
+# other outfits for the same model, each only a texture: colours for the shirt (hem, middle, neck), sleeves (shoulder, middle, cuff), trousers (ankles, top) and shoes (sole, top);
+# art: shapes on the chest; bands: rings around the body, sleeves or legs, as [from, to, colour] along the part's gradient. White sleeves or legs read as bare fur.
+FUR, PALE = 'FFFFFF', 'F6F6F5'
+def fit(coat, pants, shoe, art=(), sleeve=None, **bands):
+    c = coat.split(); mix = lambda a, b, t: ''.join('%02X' % round(255*(p+(q-p)*t)) for p, q in zip(hx(a), hx(b))); h = lambda x: '#'+x
+    return dict(COAT=[h(x) for x in c], SLEEVE=[h(x) for x in (sleeve.split() if sleeve else (mix(c[2], c[1], .4), c[1], c[0]))], PANTS=[h(x) for x in pants.split()], SHOE=[h(x) for x in shoe.split()],
+                ART=[[h(q), p] for q, p in art], BANDS={k: [[a, b, h(q)] for a, b, q in v] for k, v in bands.items()})
+if CIT:
+    flip = lambda p: [(1250-x, y) for x, y in p]; both = lambda c, p: [(c, p), (c, flip(p))]; dot = lambda c, x, y, q=7: (c, ring_(x, y, q)); box = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    heart = lambda c, x, y, k: (c, [(round(x+k*16*sin(a)**3, 2), round(y-k*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)), 2)) for a in [2*pi*i/28 for i in range(28)]])
+    star = lambda c, x, y, q: (c, [(round(x+q*(1 if i % 2 == 0 else .48)*sin(pi*i/5), 2), round(y-q*(1 if i % 2 == 0 else .48)*cos(pi*i/5), 2)) for i in range(10)])
+    carrot = lambda x, y: [('4FA64A', [(x, y-22), (x-17, y-48), (x-6, y-42), (x, y-56), (x+6, y-42), (x+17, y-48)]), ('F5872A', [(x-20, y-22), (x-9, y-29), (x+9, y-29), (x+20, y-22), (x+17, y-4), (x+5, y+36), (x-5, y+36), (x-17, y-4)])]
+    rings = lambda c, n, w=.5, a=0, b=1: [[round(a+(b-a)*(k+.5-w/2)/n, 4), round(a+(b-a)*(k+.5+w/2)/n, 4), c] for k in range(n)]
+    bib = lambda c, d, b: [(c, [(571, 772), (679, 772), (690, 862), (690, 910), (560, 910), (560, 862)]), *both(c, [(574, 776), (590, 776), (582, 668), (564, 668)]), (d, [(597, 806), (653, 806), (653, 842), (597, 842)]), dot(b, 583, 786), dot(b, 667, 786)]
+    jacket = lambda inner, edge: [(inner, [(590, 668), (660, 668), (652, 910), (598, 910)]), *both(edge, [(590, 668), (578, 668), (560, 712), (584, 742), (592, 910), (600, 910)])]
+    vest = lambda shirt, tie, b: [(shirt, [(580, 668), (670, 668), (625, 778)]), (tie, [(617, 668), (633, 668), (631, 682), (638, 742), (625, 762), (612, 742), (619, 682)]), *[dot(b, 625, y, 6) for y in (800, 836, 872)]]
+    short = [[.50, 1, FUR]]; shorts = [[0, .34, FUR]]; turnup = lambda c: [[0, .17, c]]
 OUTFITS = {'mascot': {}, 'adult': dict(
-    Coral=('D9533F F07A62 FFA98F', '5B6478 3A4156', 'C9D3EE FFFFFF'), Plum=('6E4AA8 8E68C8 B394E4', '4A4F63 2E3244', 'C9D3EE FFFFFF'), Leaf=('5E8A3C 7FAE52 A9CF78', '8A6B4A 5F4630', 'E5D8C2 FFF8EA'),
-    Rose=('C9527F E87AA0 FFA9C4', '4A5A92 2C3768', 'C9D3EE FFFFFF'), Denim=('3E6FC4 5C90E0 8CB8F7', 'CDAE80 A5845A', 'E5D8C2 FFF8EA')), 'child': dict(
-    Sky=('2F8FE0 56B2F5 96D6FF', 'F5C060 DB9A34', 'C9D3EE FFFFFF'), Mint=('2FAE84 58CFA4 98EBCB', '7A7FE0 5357BC', 'F09A30 FFC064'), Pink=('E85C92 FF86B0 FFB8D2', '8FA3C8 64789F', '6C4FC4 9478E4'),
-    Lilac=('8A63D8 AA88F0 CFB8FF', '45A5B5 2C7C8C', 'F0B030 FFD468'), Tomato=('E2503C FA7560 FFA794', '5B7CC4 3C569A', 'C9D3EE FFFFFF'))}[WHO]
-def outfit(coat, pants, shoe):
-    c = coat.split(); mix = lambda a, b, t: ''.join('%02X' % round(255*(p+(q-p)*t)) for p, q in zip(hx(a), hx(b))); own = {**dict(zip(GRAD['COAT'][1:], c)), 'EF8A14': mix(c[0], '000000', .07)}
-    return {k: ['#'+x for x in v] for k, v in dict(COAT=c, SLEEVE=(mix(c[2], c[1], .4), c[1], c[0]), PANTS=pants.split(), SHOE=shoe.split(), ART=[own.get(a, a) for a, _ in ART]).items()}
-if CIT: LOOK['OUTFIT'] = {'adult': 'Teal', 'child': 'Yellow'}[WHO]; LOOK['OUTFITS'] = {n_: outfit(*q) for n_, q in OUTFITS.items()}
+    Coral=lambda: fit('D9533F F07A62 FFA98F', '3F5FA8 2C3E78', 'C9D3EE FFFFFF', SLEEVE=short, PANTS=shorts, COAT=[[.50, .68, PALE]]),
+    Plum=lambda: fit('6E4AA8 8E68C8 B394E4', '4A4F63 2E3244', 'C9D3EE FFFFFF', COAT=rings('F1E8FF', 5, .42), SLEEVE=rings('F1E8FF', 5, .42)),
+    Leaf=lambda: fit('7FAE52 A9CF78 C6E39C', '4F74B8 36538F', '8A5A34 B98250', bib('41639F', '36538F', 'F2C14E'), COAT=[[0, .19, '41639F']]),
+    Rose=lambda: fit('F0D8E0 FBECF1 FFFFFF', '4A5A92 2C3768', 'C9527F F08DB0', [heart('E8507F', 625, 752, 2.5)], sleeve='F08DB0 E87AA0 E87AA0', SLEEVE=short, PANTS=turnup('B9C6EE')),
+    Denim=lambda: fit('3259A8 4C7CCB 7FA9EA', 'CDAE80 A5845A', 'E5D8C2 FFF8EA', jacket(PALE, '2C4F97'), SLEEVE=[[.86, 1, '2C4F97']], PANTS=turnup('E8D4AE')),
+    Smart=lambda: fit('2F3A5E 414F7A 5D6D9C', '333A52 232941', '6B4226 95623B', vest(PALE, 'E0473F', 'F2C14E'), sleeve='FFFFFF EEF1FA D5DCF0'),
+    Sunny=lambda: fit('F2B233 FFCB52 FFE08A', '2F8F8A 1F6B6B', 'C9D3EE FFFFFF', COAT=[[0, .42, '2F6F9F'], [.42, .50, PALE]], SLEEVE=[[.62, .72, PALE], [.72, 1, '2F6F9F']])), 'child': dict(
+    Sky=lambda: fit('E6ECFA F6F9FF FFFFFF', '3E6FC4 2D56A3', 'E2503C FF8369', COAT=rings('3E8FE0', 5, .42), SLEEVE=[*rings('3E8FE0', 3, .42, 0, .5), *short], PANTS=shorts),
+    Mint=lambda: fit('F5B93F FFD063 FFE59C', '35A888 24866C', 'E5D8C2 FFF8EA', bib('2F9A7D', '24866C', PALE), COAT=[[0, .19, '2F9A7D']], PANTS=turnup('9BE3CC')),
+    Pink=lambda: fit('E85C92 FF86B0 FFB8D2', '8FA3C8 64789F', '6C4FC4 9478E4', [heart(PALE, 625, 756, 2.7)], SLEEVE=short, PANTS=shorts),
+    Lilac=lambda: fit('8A63D8 AA88F0 CFB8FF', '45A5B5 2C7C8C', 'F0B030 FFD468', [star('FFD84F', 625, 762, 50)], SLEEVE=[[.60, .68, 'FFD84F'], [.76, .84, 'FFD84F']]),
+    Tomato=lambda: fit('E2503C FA7560 FFA794', '5B7CC4 3C569A', 'C9D3EE FFFFFF', COAT=rings('FFE9DF', 4, .40), SLEEVE=rings('FFE9DF', 4, .40), PANTS=turnup('B7C9F2')),
+    Carrot=lambda: fit('DDE6EE F3F7FB FFFFFF', '6FA84F 4F8638', 'E5D8C2 FFF8EA', carrot(625, 768), sleeve='7DBB5B 6FA84F 5C9642'),
+    Ocean=lambda: fit('1C8C9C 32B0BC 7AD6D8', 'F09A30 D27A1C', 'C9D3EE FFFFFF', jacket('FFDC6E', '15707E'), SLEEVE=[[.86, 1, '15707E']], PANTS=shorts))}[WHO]
+LOOK['BANDS'] = {}
+if CIT: LOOK['OUTFIT'] = {'adult': 'Teal', 'child': 'Yellow'}[WHO]; LOOK['OUTFITS'] = {n_: q() for n_, q in OUTFITS.items()}
 json.dump(LOOK, open(GFILE, 'w'), indent=1)
 def shade(part, t):             # colour at t (0..1); middle: where the halfway colour sits; strength: 0 is one flat colour, 1 as picked, 2 twice the contrast
     g = LOOK[part]; m = g['middle']; k = g['strength']*LOOK['ALL']; C = [hx(c.lstrip('#')) for c in g['colors']]; mean = [sum(q)/len(C) for q in zip(*C)]
@@ -108,6 +132,11 @@ def dress():
     for y in range(G0, SIZE): tex[y, :SIZE//2, :3] = shade('COAT', ((1235-AY1+(y+.5-G0)/(SIZE-G0)*(AY1-AY0))*U-SPAN['COAT'][0])/(SPAN['COAT'][1]-SPAN['COAT'][0]))
     for i, g in enumerate(GRAD):
         tex[G0+i*GH:G0+(i+1)*GH if i < len(GRAD)-1 else SIZE, SIZE//2:, :3] = [shade(g, (x/(SIZE//2-1)-.01)/.98) if g in LOOK else (1, 1, 1) for x in range(SIZE//2)]
+    for g, bands in LOOK['BANDS'].items():
+        i = list(GRAD).index(g)
+        for a, b, c in bands:
+            tex[G0+i*GH:G0+(i+1)*GH, round((.505+.49*a)*SIZE) if a else SIZE//2:round((.505+.49*b)*SIZE) if b < 1 else SIZE, :3] = hx(c[1:])
+            if g == 'COAT': k0, k1 = (G0+(SIZE-G0)*(((SPAN['COAT'][0]+t*(SPAN['COAT'][1]-SPAN['COAT'][0]))/U-1235+AY1)/(AY1-AY0)) for t in (a, b)); tex[max(G0, round(k0)):max(G0, min(SIZE, round(k1))), :SIZE//2, :3] = hx(c[1:])
     for c, p in LOOK['ART']: paint(p, c.lstrip('#'))
 dress()
 img = bpy.data.images.new(NAME+'_Palette', SIZE, SIZE); img.pixels = tex.ravel().tolist()
@@ -115,7 +144,7 @@ img.filepath_raw = os.path.join(OUT, NAME+'_Palette.png'); img.file_format = 'PN
 for n_, o_ in LOOK.get('OUTFITS', {}).items():
     was = json.dumps(LOOK)
     for k_, c_ in o_.items():
-        if k_ == 'ART': LOOK['ART'] = [[c, p] for c, (_, p) in zip(c_, LOOK['ART'])]
+        if k_ in ('ART', 'BANDS'): LOOK[k_] = c_
         else: LOOK[k_]['colors'] = c_
     dress(); LOOK = json.loads(was); im_ = bpy.data.images.new(n_, SIZE, SIZE); im_.pixels = tex.ravel().tolist(); im_.filepath_raw = os.path.join(OUT, f'{NAME}_Palette_{n_}.png'); im_.file_format = 'PNG'; im_.save(); bpy.data.images.remove(im_)
 def uv_of(k, co=None):

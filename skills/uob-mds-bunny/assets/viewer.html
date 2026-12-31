@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>UOB bunny low poly model</title>
-<meta name="claude:search" content="Interactive 3D viewer for three rigged low poly bunnies: a mascot with blue goggles, a dark visor face and a pixel scarf, and two plain-faced citizens, an adult and a child, plus a crowd of citizens walking around. Pick a character, drag to turn it, switch between fourteen animations and poses, recolour the gradient on each part with colour pickers and sliders, save the recoloured model, and show the plain polygon mesh, wireframe or bones. Flat cel shading with neutral light on a plain grey full-screen stage; a character turntable or model viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for three rigged low poly bunnies: a mascot with blue goggles, a dark visor face and a pixel scarf, and two plain-faced citizens, an adult and a child, plus a crowd of citizens walking around with the mascot. Pick a character, drag to turn it, switch between fourteen animations and poses, recolour the gradient on each part with colour pickers and sliders, save the recoloured model, and show the plain polygon mesh, wireframe or bones. Flat cel shading with neutral light on a plain grey full-screen stage; a character turntable or model viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@600;700&display=swap">
 <style>
@@ -115,7 +115,7 @@ try {
   const meshView = v => parts.forEach(o => { o.material = v ? clay : o.userData.cel; o.userData.lines.visible = v; o.receiveShadow = !v && o.userData.lit; });
   // ---- gradients: the texture is redrawn here, with the same layout and the same colour maths as build_bunny.py
   const DEF = await (await fetch(C.file + '_Gradients.json')).json(), copy = o => JSON.parse(JSON.stringify(o)), wears = DEF.OUTFITS, dressed = wears?.[C.outfit], NAME = C.file + (dressed ? '_' + C.outfit : '');
-  delete DEF.OUTFITS; if (dressed) for (const [p, c] of Object.entries(dressed)) if (p === 'ART') DEF.ART.forEach((a, i) => a[0] = c[i]); else DEF[p].colors = c;
+  delete DEF.OUTFITS; if (dressed) for (const [p, c] of Object.entries(dressed)) if (p === 'ART' || p === 'BANDS') DEF[p] = c; else DEF[p].colors = c;
   const KEY = 'uob-bunny-gradients-' + [...JSON.stringify(DEF)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);      // edits belong to the colours they were made on
   const PARTS = Object.keys(DEF).filter(k => DEF[k].colors), ROWS = ['HEAD', 'EAR', 'COLLAR', 'COAT', 'SLEEVE', 'PANTS', 'BELT', 'ZIP', 'GLOVE', 'SHOE', 'VISOR', 'EYES', 'FRAME'];
   const L = copy(DEF), knobs = ['colors', 'middle', 'strength'], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -142,12 +142,15 @@ try {
   const shape = (pts, c) => { g2.fillStyle = c; g2.beginPath(); for (const [x, y] of pts) g2.lineTo((x - 440) / 370 * W / 2, (y - 670) / 240 * ART); g2.fill(); };
   function coat() {
     const y = z => ART - (z / U - 325) / 240 * ART; fill('COAT', 0, y(DEF.SPAN[0]), 0, y(DEF.SPAN[1]), 0, 0, W / 2, ART);
+    for (const [a, b, c] of DEF.BANDS?.COAT || []) { const [y0, y1] = [b, a].map(t => Math.min(ART, Math.max(0, Math.round(y(DEF.SPAN[0] + t * (DEF.SPAN[1] - DEF.SPAN[0])))))); g2.fillStyle = c; g2.fillRect(0, y0, W / 2, y1 - y0); }
     for (const [c, q] of DEF.ART) shape(q, c);
   }
   function draw(p) {
     if (p === 'LENS') fill(p, 0, 0, W, 0, 0, W - 8 * CH, W, CH);
     else if (p === 'SCARF') [1.14, 1, .84].forEach((l, i) => fill(p, 0, 0, W, 0, 0, W - (5 + i) * CH, W, CH, l));
-    else { const i = ROWS.indexOf(p), top = i === ROWS.length - 1 ? 0 : ART - (i + 1) * GH, w = W / 2; fill(p, w + .01 * w, 0, w + .99 * w, 0, w, top, w, ART - i * GH - top); if (p === 'COAT') coat(); }
+    else { const i = ROWS.indexOf(p), top = i === ROWS.length - 1 ? 0 : ART - (i + 1) * GH, w = W / 2; fill(p, w + .01 * w, 0, w + .99 * w, 0, w, top, w, ART - i * GH - top);
+      for (const [a, b, c] of DEF.BANDS?.[p] || []) { const x0 = a ? Math.round((.505 + .49 * a) * W) : w, x1 = b < 1 ? Math.round((.505 + .49 * b) * W) : W; g2.fillStyle = c; g2.fillRect(x0, top, x1 - x0, ART - i * GH - top); }
+      if (p === 'COAT') coat(); }
     map.needsUpdate = true;
   }
   const todo = new Set(PARTS.filter(p => L.ALL !== DEF.ALL || changes()[p])), redraw = () => { todo.forEach(draw); todo.clear(); }; redraw();
@@ -267,11 +270,11 @@ async function crowd() {
   const step = new THREE.DataTexture(new Uint8Array(64).map((_, i) => i < 43 ? 0 : 255), 64, 1, THREE.RedFormat); step.minFilter = step.magFilter = THREE.NearestFilter; step.needsUpdate = true;
   const ground = new THREE.Group(); [['#787878', 1.12], ['#828282', 1], ['#7b7b7b', .52], ['#858585', .47]].forEach(([c, r], i) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 72), new THREE.MeshBasicMaterial({ color: c })); m.rotation.x = -Math.PI / 2; m.position.y = -.05 + i * .01; ground.add(m); });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.ShadowMaterial({ opacity: .30 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(ground, floor);
-  const loader = new GLTFLoader(), kinds = await Promise.all([['UOB_Citizen_Adult', .72], ['UOB_Citizen_Child', .52]].map(async ([file, r]) => {
+  const loader = new GLTFLoader(), kinds = await Promise.all([['UOB_Citizen_Adult', .72], ['UOB_Citizen_Child', .52], ['UOB_Bunny', .80]].map(async ([file, r]) => {
     const g = await loader.loadAsync(file + '.glb'), mats = {}; let tris = 0;
-    g.scene.traverse(o => { if (!o.isMesh) return; const m = o.material, glow = m.name === 'Bunny_Glow'; o.material = mats[m.name] ??= glow ? new THREE.MeshBasicMaterial({ map: m.map }) : new THREE.MeshToonMaterial({ map: m.map, gradientMap: step, shadowSide: THREE.FrontSide }); o.castShadow = o.receiveShadow = !glow; tris += o.geometry.index.count / 3; });
+    g.scene.traverse(o => { if (!o.isMesh) return; const m = o.material, glow = m.name === 'Bunny_Glow' || o.name === 'UOB_Bunny_Scarf'; o.material = mats[m.name + glow] ??= glow ? new THREE.MeshBasicMaterial({ map: m.map }) : new THREE.MeshToonMaterial({ map: m.map, gradientMap: step, shadowSide: THREE.FrontSide }); o.castShadow = o.receiveShadow = !glow; tris += o.geometry.index.count / 3; });
     // one material for each outfit, shared by everyone who wears it
-    const cloth = Object.values(mats).find(m => m.isMeshToonMaterial), names = Object.keys((await (await fetch(file + '_Gradients.json')).json()).OUTFITS), skins = [cloth, ...await Promise.all(names.map(async n => {
+    const cloth = Object.values(mats).find(m => m.isMeshToonMaterial), names = Object.keys((await (await fetch(file + '_Gradients.json')).json()).OUTFITS || {}), skins = [cloth, ...await Promise.all(names.map(async n => {
       const map = new THREE.Texture(await new THREE.ImageLoader().loadAsync(file + '_Palette_' + n + '.png')); for (const k of ['flipY', 'colorSpace', 'wrapS', 'wrapT', 'minFilter', 'magFilter', 'channel']) map[k] = cloth.map[k];
       map.needsUpdate = true; const m = cloth.clone(); m.map = map; return m; }))];
     // how fast the walk really covers ground, so that feet do not slide: a foot is down for half of each step cycle, and slides back by its whole reach
@@ -286,8 +289,8 @@ async function crowd() {
   function act(c, name, fade = .3) { const n = c.acts[name] ??= c.mixer.clipAction(c.kind.g.animations.find(a => a.name === name)); if (c.now === n) return; n.reset().play(); if (name === 'Walk' || !c.now) n.time = rnd(0, n.getClip().duration); if (c.now) n.crossFadeFrom(c.now, fade); c.now = n; }
   function go(c) { c.mode = 'walk'; c.to = quiet(); c.left = rnd(8, 16); act(c, 'Walk'); }
   function rest(c, name, secs, face) { c.mode = 'rest'; c.left = secs; c.face = face; act(c, name); }
-  function add() {
-    const kind = kinds[Math.random() < .35 ? 1 : 0], root = clone(kind.g.scene), size = rnd(.93, 1.07); let x, z, tries = 0; do [x, z] = spot(); while (tries++ < 40 && all.some(o => Math.hypot(o.x - x, o.z - z) < o.r + kind.r + .3)); root.scale.setScalar(size);
+  function add(kind = kinds[Math.random() < .35 ? 1 : 0]) {
+    const root = clone(kind.g.scene), size = rnd(.93, 1.07); let x, z, tries = 0; do [x, z] = spot(); while (tries++ < 40 && all.some(o => Math.hypot(o.x - x, o.z - z) < o.r + kind.r + .3)); root.scale.setScalar(size);
     if (!kind.bag.length) kind.bag = kind.skins.map(m => [Math.random(), m]).sort((a, b) => a[0] - b[0]).map(a => a[1]);      // everyone gets a turn, in a new order each round
     const skin = kind.bag.pop(); root.traverse(o => { if (o.isMesh && o.material === kind.cloth) o.material = skin; });
     root.traverse(o => { if (o.isSkinnedMesh) o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.4, 0), 2.6); });      // one roomy sphere, so that citizens out of view are skipped
@@ -302,7 +305,7 @@ async function crowd() {
         const dx = c.to[0] - c.x, dz = c.to[1] - c.z; want = Math.atan2(dx, dz); speed = c.pace; let side = 0;
         for (const o of all) { if (o === c) continue; const ex = o.x - c.x, ez = o.z - c.z, d = Math.hypot(ex, ez); if (d > 2.4) continue; const off = wrap(Math.atan2(ex, ez) - c.yaw); if (Math.abs(off) < 1.1) { const near = 1 - d / 2.4; side += (off > 0 ? -1 : 1) * near * 2.2; if (d < c.r + o.r + .35) speed *= .5; } }
         want += Math.max(-1.5, Math.min(1.5, side));
-        if (Math.hypot(dx, dz) < .7) { if (Math.random() < .6) c.to = quiet(); else rest(c, ['Idle', 'Idle', 'Wave', 'Curious', 'Cheer'][Math.floor(rnd(0, 5))], rnd(3, 5)); }
+        if (Math.hypot(dx, dz) < .7) { if (Math.random() < .6) c.to = quiet(); else rest(c, c === all[0] ? 'Wave' : ['Idle', 'Idle', 'Wave', 'Curious', 'Cheer'][Math.floor(rnd(0, 5))], rnd(3, 5)); }
         else if (c.left < 0) go(c);
       } else { if (c.face) want = Math.atan2(c.face.x - c.x, c.face.z - c.z); if (c.left < 0) { c.calm = rnd(8, 18); c.face = null; go(c); } }
       const turn = wrap(want - c.yaw), most = (c.mode === 'walk' ? 2.4 : 3.2) * dt; c.yaw += Math.max(-most, Math.min(most, turn * Math.min(1, 6 * dt)));
@@ -320,7 +323,7 @@ async function crowd() {
   function view() { const far = R * 2.5 * Math.max(1, 1.25 / cam.aspect) + 5; orbit.target.set(0, .8, 0); cam.position.set(0, far * .42, far * .91); orbit.update(); }
   function count(n) {
     R = 3.5 + Math.sqrt(n) * 1.55; ground.scale.set(R, 1, R); Object.assign(sun.shadow.camera, { left: -R - 3, right: R + 3, top: R + 3, bottom: -R - 3, near: .1, far: 60 }); sun.shadow.camera.updateProjectionMatrix();
-    while (all.length > n) drop(all.pop()); while (all.length < n) add(); out.textContent = n;
+    if (!all.length) add(kinds[2]); while (all.length > n + 1) drop(all.pop()); while (all.length < n + 1) add(); out.textContent = n;      // the mascot comes first and always stays
   }
   const box = document.createElement('label'); box.className = 's'; box.innerHTML = 'Citizens<output></output><input id="crowd-n" type="range" min="5" max="120" step="5">'; $('anims').append(box);
   const out = box.querySelector('output'), slide = box.querySelector('input'); slide.value = 40; slide.oninput = () => count(+slide.value); slide.onchange = view;
