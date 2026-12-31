@@ -26,11 +26,11 @@ A low poly, rigged and animated model: 5,408 triangles, 47 bones, 17 animations 
 | Editing in Blender | [UOB_Bunny.blend](assets/UOB_Bunny.blend) |
 | The goggles on their own | [UOB_Bunny_Goggles.glb](assets/UOB_Bunny_Goggles.glb) |
 | The ledge used in `Peek` | [UOB_Bunny_Ledge.glb](assets/UOB_Bunny_Ledge.glb) |
-| Seeing every animation | [viewer.html](assets/viewer.html), served over HTTP |
+| Seeing every animation, or a crowd of citizens walking around | [viewer.html](assets/viewer.html), served over HTTP |
 
 ## Bunny citizens
 
-An adult and a child for the people Bunny meets: 1,514 triangles and 28 bones each, light enough for a small crowd. They have no dark face, goggles or scarf, and no UOB marks on their clothes; keep those for Bunny. They wear mittens: each hand has the bones `Fingers1`, `Fingers2`, `Thumb1` and `Thumb2`, and `Count` and `OK` are left out because they need separate fingers. All other bone, animation and face control names match Bunny's, so the same code drives all three. Against Bunny's height, the adult is 1.07 and the child 0.70. For `Peek`, each has its own ledge file. Rebuild them with `python build_bunny.py adult` or `python build_bunny.py child`.
+An adult and a child for the people Bunny meets: 1,316 triangles and 28 bones each, light enough for a small crowd. They have no dark face, goggles or scarf, and no UOB marks on their clothes; keep those for Bunny. They wear mittens: each hand has the bones `Fingers1`, `Fingers2`, `Thumb1` and `Thumb2`, and `Count` and `OK` are left out because they need separate fingers. All other bone, animation and face control names match Bunny's, so the same code drives all three. Against Bunny's height, the adult is 1.07 and the child 0.70. For `Peek`, each has its own ledge file. Rebuild them with `python build_bunny.py adult` or `python build_bunny.py child`.
 
 ## Not decided yet
 

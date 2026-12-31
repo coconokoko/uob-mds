@@ -44,21 +44,10 @@
   "middle": 0.5,
   "strength": 1
  },
- "COLLAR": {
-  "name": "Collar",
-  "start": "Bottom",
-  "end": "Top",
-  "colors": [
-   "#12687C",
-   "#1A8496"
-  ],
-  "middle": 0.5,
-  "strength": 1
- },
  "COAT": {
-  "name": "Coat",
+  "name": "Shirt",
   "start": "Hem",
-  "end": "Shoulders",
+  "end": "Neck",
   "colors": [
    "#157F92",
    "#2BB0B4",
@@ -75,17 +64,6 @@
    "#4FC6BF",
    "#2BB0B4",
    "#157F92"
-  ],
-  "middle": 0.5,
-  "strength": 1
- },
- "BELT": {
-  "name": "Hem band and cuffs",
-  "start": "Bottom",
-  "end": "Top",
-  "colors": [
-   "#105A6E",
-   "#17788C"
   ],
   "middle": 0.5,
   "strength": 1
@@ -123,25 +101,29 @@
   "middle": 0.5,
   "strength": 1
  },
+ "SPAN": [
+  0.72,
+  1.3
+ ],
  "ART": [
   [
    "#157F92",
    [
     [
      613,
-     908
+     910
     ],
     [
      613,
-     672
+     668
     ],
     [
      637,
-     672
+     668
     ],
     [
      637,
-     908
+     910
     ]
    ]
   ],
