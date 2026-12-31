@@ -1,0 +1,315 @@
+{
+ "ALL": 1,
+ "HEAD": {
+  "name": "Head",
+  "start": "Chin",
+  "end": "Top",
+  "colors": [
+   "#FFFFFF",
+   "#FFFFFF"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "EAR": {
+  "name": "Ears",
+  "start": "Base",
+  "end": "Tip",
+  "colors": [
+   "#FFFFFF",
+   "#FFFFFF"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "VISOR": {
+  "name": "Dark face",
+  "start": "Bottom",
+  "end": "Top",
+  "colors": [
+   "#161E6A",
+   "#0B0F2C"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "EYES": {
+  "name": "Eyes and mouth",
+  "start": "Mouth",
+  "end": "Top of eyes",
+  "colors": [
+   "#00CCFF",
+   "#00F2FF",
+   "#47FCFF"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "FRAME": {
+  "name": "Goggles frame",
+  "start": "Bottom",
+  "end": "Top",
+  "colors": [
+   "#3143DE",
+   "#3143DE"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "LENS": {
+  "name": "Goggles lenses",
+  "start": "Start",
+  "end": "End",
+  "colors": [
+   "#3790FF",
+   "#4753FF",
+   "#6621FF"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "SCARF": {
+  "name": "Scarf",
+  "start": "Neck",
+  "end": "Tip",
+  "colors": [
+   "#3C9DFF",
+   "#2655FF",
+   "#FE60E7"
+  ],
+  "middle": 0.38,
+  "strength": 1
+ },
+ "COLLAR": {
+  "name": "Collar",
+  "start": "Bottom",
+  "end": "Top",
+  "colors": [
+   "#ECF1FF",
+   "#FFFFFF"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "COAT": {
+  "name": "Coat",
+  "start": "Hem",
+  "end": "Shoulders",
+  "colors": [
+   "#2B29B7",
+   "#2378FF"
+  ],
+  "middle": 0.33,
+  "strength": 1
+ },
+ "SLEEVE": {
+  "name": "Sleeves",
+  "start": "Shoulder",
+  "end": "Cuff",
+  "colors": [
+   "#2471F8",
+   "#2754DF"
+  ],
+  "middle": 0.7,
+  "strength": 1
+ },
+ "ZIP": {
+  "name": "Zipper piece",
+  "start": "Bottom",
+  "end": "Top",
+  "colors": [
+   "#323F93",
+   "#323F93"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "BELT": {
+  "name": "Coat hem band",
+  "start": "Bottom",
+  "end": "Top",
+  "colors": [
+   "#26347C",
+   "#314092"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "PANTS": {
+  "name": "Trousers",
+  "start": "Ankles",
+  "end": "Top",
+  "colors": [
+   "#374BA9",
+   "#2944CF"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "GLOVE": {
+  "name": "Gloves",
+  "start": "Cuff",
+  "end": "Fingertips",
+  "colors": [
+   "#EBF1FF",
+   "#FFFFFF"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "SHOE": {
+  "name": "Shoes",
+  "start": "Sole",
+  "end": "Top",
+  "colors": [
+   "#ECF1FF",
+   "#FFFFFF"
+  ],
+  "middle": 0.5,
+  "strength": 1
+ },
+ "SPAN": [
+  0.76,
+  1.243
+ ],
+ "ART": [
+  [
+   "#F6F6F5",
+   [
+    [
+     612,
+     906
+    ],
+    [
+     612,
+     725
+    ],
+    [
+     638,
+     725
+    ],
+    [
+     638,
+     906
+    ]
+   ]
+  ],
+  [
+   "#F6F6F5",
+   [
+    [
+     669,
+     906
+    ],
+    [
+     669,
+     823
+    ],
+    [
+     711,
+     781
+    ],
+    [
+     719,
+     809
+    ],
+    [
+     692,
+     834
+    ],
+    [
+     692,
+     906
+    ]
+   ]
+  ],
+  [
+   "#B8B8B8",
+   [
+    [
+     675,
+     906
+    ],
+    [
+     675,
+     826
+    ],
+    [
+     708,
+     792
+    ],
+    [
+     712,
+     806
+    ],
+    [
+     686,
+     831
+    ],
+    [
+     686,
+     906
+    ]
+   ]
+  ],
+  [
+   "#F6F6F5",
+   [
+    [
+     581,
+     906
+    ],
+    [
+     581,
+     823
+    ],
+    [
+     539,
+     781
+    ],
+    [
+     531,
+     809
+    ],
+    [
+     558,
+     834
+    ],
+    [
+     558,
+     906
+    ]
+   ]
+  ],
+  [
+   "#B8B8B8",
+   [
+    [
+     575,
+     906
+    ],
+    [
+     575,
+     826
+    ],
+    [
+     542,
+     792
+    ],
+    [
+     538,
+     806
+    ],
+    [
+     564,
+     831
+    ],
+    [
+     564,
+     906
+    ]
+   ]
+  ]
+ ],
+ "BANDS": {}
+}
