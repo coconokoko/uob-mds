@@ -13,7 +13,7 @@ The moods come from `uob-mds-standards`, references/dialogue.md. This mapping is
 
 ## All animations
 
-All of them loop.
+All of them loop. The citizens have all but `Count`, `OK`, `Peek`, `Leap` and `FistPump`.
 
 | Animation | Length | Good for |
 | --- | --- | --- |

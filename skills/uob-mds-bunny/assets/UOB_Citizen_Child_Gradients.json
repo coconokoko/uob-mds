@@ -368,5 +368,148 @@
     ]
    ]
   ]
- ]
+ ],
+ "OUTFIT": "Yellow",
+ "OUTFITS": {
+  "Sky": {
+   "COAT": [
+    "#2F8FE0",
+    "#56B2F5",
+    "#96D6FF"
+   ],
+   "SLEEVE": [
+    "#7CC8FB",
+    "#56B2F5",
+    "#2F8FE0"
+   ],
+   "PANTS": [
+    "#F5C060",
+    "#DB9A34"
+   ],
+   "SHOE": [
+    "#C9D3EE",
+    "#FFFFFF"
+   ],
+   "ART": [
+    "#2C85D0",
+    "#96D6FF",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5"
+   ]
+  },
+  "Mint": {
+   "COAT": [
+    "#2FAE84",
+    "#58CFA4",
+    "#98EBCB"
+   ],
+   "SLEEVE": [
+    "#7EE0BB",
+    "#58CFA4",
+    "#2FAE84"
+   ],
+   "PANTS": [
+    "#7A7FE0",
+    "#5357BC"
+   ],
+   "SHOE": [
+    "#F09A30",
+    "#FFC064"
+   ],
+   "ART": [
+    "#2CA27B",
+    "#98EBCB",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5"
+   ]
+  },
+  "Pink": {
+   "COAT": [
+    "#E85C92",
+    "#FF86B0",
+    "#FFB8D2"
+   ],
+   "SLEEVE": [
+    "#FFA4C4",
+    "#FF86B0",
+    "#E85C92"
+   ],
+   "PANTS": [
+    "#8FA3C8",
+    "#64789F"
+   ],
+   "SHOE": [
+    "#6C4FC4",
+    "#9478E4"
+   ],
+   "ART": [
+    "#D85688",
+    "#FFB8D2",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5"
+   ]
+  },
+  "Lilac": {
+   "COAT": [
+    "#8A63D8",
+    "#AA88F0",
+    "#CFB8FF"
+   ],
+   "SLEEVE": [
+    "#C0A5F9",
+    "#AA88F0",
+    "#8A63D8"
+   ],
+   "PANTS": [
+    "#45A5B5",
+    "#2C7C8C"
+   ],
+   "SHOE": [
+    "#F0B030",
+    "#FFD468"
+   ],
+   "ART": [
+    "#805CC9",
+    "#CFB8FF",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5"
+   ]
+  },
+  "Tomato": {
+   "COAT": [
+    "#E2503C",
+    "#FA7560",
+    "#FFA794"
+   ],
+   "SLEEVE": [
+    "#FD937F",
+    "#FA7560",
+    "#E2503C"
+   ],
+   "PANTS": [
+    "#5B7CC4",
+    "#3C569A"
+   ],
+   "SHOE": [
+    "#C9D3EE",
+    "#FFFFFF"
+   ],
+   "ART": [
+    "#D24A38",
+    "#FFA794",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5",
+    "#F6F6F5"
+   ]
+  }
+ }
 }

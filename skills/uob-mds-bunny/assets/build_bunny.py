@@ -64,6 +64,16 @@ else:
     if WHO == 'adult': ART = [('157F92', [(613, 910), (613, 668), (637, 668), (637, 910)])]+[('F6F6F5', ring_(625, y, 6.5)) for y in (722, 762, 802)]+[('157F92', [(664, 744), (706, 744), (706, 772), (685, 784), (664, 772)]), ('62D3C6', [(664, 744), (706, 744), (706, 750), (664, 750)])]
     else: ART = [('EF8A14', [(573, 866), (573, 834), (597, 794), (653, 794), (677, 834), (677, 866)]), ('FFDC6E', [(597, 794), (653, 794), (655.5, 798), (594.5, 798)])]+[('F6F6F5', q) for x in (607, 643) for q in ([(x-3, 672), (x+3, 672), (x+3, 738), (x-3, 738)], ring_(x, 740, 5))]
 LOOK['SPAN'] = (.72, 1.30) if CIT else (.76, 1.243); LOOK['ART'] = [['#'+c, p] for c, p in ART]
+# other outfits for the same model, each a texture of its own: shirt (hem, middle, neck), trousers (ankles, top), shoes (sole, top)
+OUTFITS = {'mascot': {}, 'adult': dict(
+    Coral=('D9533F F07A62 FFA98F', '5B6478 3A4156', 'C9D3EE FFFFFF'), Plum=('6E4AA8 8E68C8 B394E4', '4A4F63 2E3244', 'C9D3EE FFFFFF'), Leaf=('5E8A3C 7FAE52 A9CF78', '8A6B4A 5F4630', 'E5D8C2 FFF8EA'),
+    Rose=('C9527F E87AA0 FFA9C4', '4A5A92 2C3768', 'C9D3EE FFFFFF'), Denim=('3E6FC4 5C90E0 8CB8F7', 'CDAE80 A5845A', 'E5D8C2 FFF8EA')), 'child': dict(
+    Sky=('2F8FE0 56B2F5 96D6FF', 'F5C060 DB9A34', 'C9D3EE FFFFFF'), Mint=('2FAE84 58CFA4 98EBCB', '7A7FE0 5357BC', 'F09A30 FFC064'), Pink=('E85C92 FF86B0 FFB8D2', '8FA3C8 64789F', '6C4FC4 9478E4'),
+    Lilac=('8A63D8 AA88F0 CFB8FF', '45A5B5 2C7C8C', 'F0B030 FFD468'), Tomato=('E2503C FA7560 FFA794', '5B7CC4 3C569A', 'C9D3EE FFFFFF'))}[WHO]
+def outfit(coat, pants, shoe):
+    c = coat.split(); mix = lambda a, b, t: ''.join('%02X' % round(255*(p+(q-p)*t)) for p, q in zip(hx(a), hx(b))); own = {**dict(zip(GRAD['COAT'][1:], c)), 'EF8A14': mix(c[0], '000000', .07)}
+    return {k: ['#'+x for x in v] for k, v in dict(COAT=c, SLEEVE=(mix(c[2], c[1], .4), c[1], c[0]), PANTS=pants.split(), SHOE=shoe.split(), ART=[own.get(a, a) for a, _ in ART]).items()}
+if CIT: LOOK['OUTFIT'] = {'adult': 'Teal', 'child': 'Yellow'}[WHO]; LOOK['OUTFITS'] = {n_: outfit(*q) for n_, q in OUTFITS.items()}
 json.dump(LOOK, open(GFILE, 'w'), indent=1)
 def shade(part, t):             # colour at t (0..1); middle: where the halfway colour sits; strength: 0 is one flat colour, 1 as picked, 2 twice the contrast
     g = LOOK[part]; m = g['middle']; k = g['strength']*LOOK['ALL']; C = [hx(c.lstrip('#')) for c in g['colors']]; mean = [sum(q)/len(C) for q in zip(*C)]
@@ -78,6 +88,7 @@ def part_of(k, bone, mesh):     # colour key and strongest bone -> part
     if mesh != NAME+'_Body': return None
     b = bone.split('_')[0]
     if k == 'W0': return 'HEAD' if b == 'Head' else 'EAR' if b[:3] == 'Ear' else 'COLLAR' if b == 'Chest' else 'SHOE' if b == 'Foot' else 'GLOVE'
+    if CIT and k == 'B2': return 'SLEEVE'
     if k == 'B1': return 'SLEEVE' if b in ('UpperArm', 'Forearm', 'Hand') else 'PANTS' if b in ('Thigh', 'Shin') else 'COAT'
     if k == 'N0': return 'BELT' if b == 'Hips' or CIT else 'ZIP'
 def grad_at(part, co): return abs(co.x) if GRAD[part][0] == 'x' else co.z
@@ -93,12 +104,20 @@ def paint(P, col, side=0, ss=4):        # fill a shape, with smooth edges
         q = np.nonzero((gy > min(y0, y1)) & (gy <= max(y0, y1)))[0]; ins[q] ^= gx[None, :] < (x0+(gy[q]-y0)*(x1-x0)/(y1-y0))[:, None]
     a = ins.reshape(h, ss, w, ss).mean((1, 3))[..., None]; t = tex[SIZE-h:, side*w:(side+1)*w, :3]; t[:] = t*(1-a)+np.array(hx(col))*a
 G0, GH = int(SIZE*PART), (SIZE-int(SIZE*PART))//len(GRAD)        # the coat's front on the left, a row for each gradient on the right
-for y in range(G0, SIZE): tex[y, :SIZE//2, :3] = shade('COAT', ((1235-AY1+(y+.5-G0)/(SIZE-G0)*(AY1-AY0))*U-SPAN['COAT'][0])/(SPAN['COAT'][1]-SPAN['COAT'][0]))
-for i, g in enumerate(GRAD):
-    tex[G0+i*GH:G0+(i+1)*GH if i < len(GRAD)-1 else SIZE, SIZE//2:, :3] = [shade(g, (x/(SIZE//2-1)-.01)/.98) if g in LOOK else (1, 1, 1) for x in range(SIZE//2)]
-for c, p in ART: paint(p, c)
+def dress():
+    for y in range(G0, SIZE): tex[y, :SIZE//2, :3] = shade('COAT', ((1235-AY1+(y+.5-G0)/(SIZE-G0)*(AY1-AY0))*U-SPAN['COAT'][0])/(SPAN['COAT'][1]-SPAN['COAT'][0]))
+    for i, g in enumerate(GRAD):
+        tex[G0+i*GH:G0+(i+1)*GH if i < len(GRAD)-1 else SIZE, SIZE//2:, :3] = [shade(g, (x/(SIZE//2-1)-.01)/.98) if g in LOOK else (1, 1, 1) for x in range(SIZE//2)]
+    for c, p in LOOK['ART']: paint(p, c.lstrip('#'))
+dress()
 img = bpy.data.images.new(NAME+'_Palette', SIZE, SIZE); img.pixels = tex.ravel().tolist()
 img.filepath_raw = os.path.join(OUT, NAME+'_Palette.png'); img.file_format = 'PNG'; img.save(); img.pack()
+for n_, o_ in LOOK.get('OUTFITS', {}).items():
+    was = json.dumps(LOOK)
+    for k_, c_ in o_.items():
+        if k_ == 'ART': LOOK['ART'] = [[c, p] for c, (_, p) in zip(c_, LOOK['ART'])]
+        else: LOOK[k_]['colors'] = c_
+    dress(); LOOK = json.loads(was); im_ = bpy.data.images.new(n_, SIZE, SIZE); im_.pixels = tex.ravel().tolist(); im_.filepath_raw = os.path.join(OUT, f'{NAME}_Palette_{n_}.png'); im_.file_format = 'PNG'; im_.save(); bpy.data.images.remove(im_)
 def uv_of(k, co=None):
     if k == 'ART': return art_uv(co)
     if isinstance(k, tuple): return (max(.004, min(.996, k[1](co))), (k[0]+.5)/GRID*PART)     # (gradient row, position fn)
@@ -338,6 +357,7 @@ def zip_loops(vs, A, B):        # triangles between two loops with different num
         if j == 0 or (i and C[i-1][j] <= C[i][j-1]): out.append((A[i-1], A[i % n], B[(j+o) % m])); i -= 1
         else: out.append((B[(j-1+o) % m], B[(j+o) % m], A[i % n])); j -= 1
     return out
+RISE = .070 if CIT else 0       # the shoulder joints sit this much higher than on the mascot, whose collar hides the slope of its neck
 J = {}; AZ = Z(728); AS = -.085; WR = .668; WOFF = .84+AS-WR;      # WR: the wrist joint, where the sleeve ends inside the glove cuff. WOFF: from there to the point the poses aim with
 HK = .00120; FAT = 1.24       # FAT: finger thickness against the sheet's outline, to make up for the flat sides and add some chub
 for sd, s in ((1, 'L'), (-1, 'R')):
@@ -345,8 +365,11 @@ for sd, s in ((1, 'L'), (-1, 'R')):
     J[s] = dict(sh=P3(.25), el=P3(.48), wr=P3(WR), a=a, f=f, n=n, fing={})
     def aw(co, s=s): k = max(0, min(1, (abs(co.x)-.45)/.10)); return {f'UpperArm_{s}': 1-k, f'Forearm_{s}': k}
     if CIT:                         # the sleeve ends at the wrist, and its end turns halfway with the hand
-        def aw(co, s=s): x = abs(co.x); k = max(0, min(1, (x-.45)/.10)); return {f'Hand_{s}': .5, f'Forearm_{s}': .5} if x > .68 else {f'UpperArm_{s}': 1-k, f'Forearm_{s}': k}
-        tube([(P3(.14), .096, .096), (P3(.42), .117, .117), (P3(.54), .119, .119), (P3(.752), .134, .134)], 8, BL, aw, f, cap=(0, 1))
+        def aw(co, s=s):            # its inner end stays put inside the shirt, and the shoulder bends like cloth in between
+            x = abs(co.x); k = max(0, min(1, (x-.45)/.10))
+            return {'Chest': 1} if x < .2 else {'Chest': .4, f'UpperArm_{s}': .6} if x < .35 else {f'Hand_{s}': .5, f'Forearm_{s}': .5} if x > .68 else {f'UpperArm_{s}': 1-k, f'Forearm_{s}': k}
+        lift = lambda x, z: P3(x)+V((0, 0, z))
+        tube([(lift(.12, RISE*.70), .070, .070), (lift(.27, RISE*.42), .108, .104), (P3(.42), .117, .117), (P3(.54), .119, .119), (P3(.752), .134, .134)], 8, 'B2', aw, f, cap=(0, 1))
     else: tube([(P3(.14), .096, .096), (P3(.30), .112, .112), (P3(.42), .117, .117), (P3(.54), .116, .116), (P3(.655), .111, .111), (P3(.690), .108, .108), (P3(.720), .098, .098), (P3(.745), .080, .080), (P3(.765), .050, .050)], 12, BL, aw, f)
     # glove, measured from the hand sheet (front view, thumb on the left): HK metres per sheet pixel, 449 = top of the cuff, 302 = middle
     if not CIT: tube([(P3(.650), .112, .114), (P3(.667), .127, .129), (P3(.765), .127, .129), (P3(.783), .110, .110)], 12, WH, f'Hand_{s}', f)       # the cuff belongs to the glove and turns with the hand
@@ -546,7 +569,6 @@ for q in PIX: q.z += LONG
 # resize: every bone's part is scaled along its own direction and moved to stay joined; points between two bones follow both
 SH0 = {s_: J[s_]['sh'].copy() for s_ in 'LR'}; NECK = 1.22+LONG
 zA = .31*SZ['foot']; zK = zA+.18*SZ['leg']; zH = zK+.21*SZ['leg']; up = lambda z: zH+(z-.70)*SZ['torso']
-RISE = .085 if CIT else 0       # the shoulder joints sit this much higher than on the mascot, whose collar hides the slope of its neck
 def sized(bone, p):
     b, _, s_ = bone.partition('_'); w = SZ['wide']; sd = 1 if s_ == 'L' else -1
     if b in ('Hips', 'Chest'): return V((p.x*w, p.y*w, up(p.z)))
@@ -892,7 +914,7 @@ animate('Idle', IDLE, idle); animate('Talk', 120, talk); animate('Sad', 120, sad
 animate('Walk', 120, gait(34, 30, .03, 3, 18, False, 120, ((0, 0, 0), (12, .65, .15), (44, 0, 0), (62, -.55, .1), (90, 0, 0)), ((47, 6, 1),)))
 animate('Run', 72, gait(56, 52, .075, 11, 62, True, 72, ((0, 0, 0),), ((34, 5, 1),)))
 animate('Jump', 42, jump); animate('Cheer', 36, cheer)
-animate('Leap', 60, leap); animate('Peek', 120, peek); animate('FistPump', 72, fist_pump); CIT or (animate('Count', 150, count), animate('OK', 90, okay))       # both need separate fingers
+CIT or (animate('Leap', 60, leap), animate('Peek', 120, peek), animate('FistPump', 72, fist_pump), animate('Count', 150, count), animate('OK', 90, okay))       # Count and OK need separate fingers; the other three are the mascot's own
 animate('Surprised', 78, surprised); animate('Determined', 90, determined); animate('Curious', 120, curious)
 for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
 for k in SH: fo.data.shape_keys.key_blocks[k].value = 0
@@ -918,15 +940,16 @@ bpy.ops.export_scene.fbx(filepath=p+'.fbx', object_types={'ARMATURE', 'MESH'}, a
 bpy.app.handlers.frame_change_post.remove(show_look)
 for t, m_ in zip(kb.animation_data.nla_tracks, was): t.mute = m_
 for k in SH: kb.key_blocks[k].value = 0
-# the ledge for Peek: its own object and file, hidden in the .blend until needed
-body = Mesh(); XL, Y0, Y1 = 1.30*SZ['arm'], -.535*SZ['wide'], -.39*SZ['wide']
-def box(x0, x1, y0, y1, z0, z1, col):
-    body.add([V((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)], col, 'Head')
-box(-XL, XL, Y0, Y1, LEDGE-.09, LEDGE, 'N1' if CIT else 'N0'); box(-XL+.05, XL-.05, Y0+.03, Y1-.01, 0, LEDGE-.09, 'N1')
-led = body.build('Peek_Ledge', MAT); led.vertex_groups.clear()
-bpy.ops.object.select_all(action='DESELECT'); led.select_set(True)
-bpy.ops.export_scene.gltf(filepath=p+'_Ledge.glb', export_format='GLB', use_selection=True, export_yup=True, export_animations=False)
-led.hide_set(True); led.hide_render = True
+if not CIT:
+    # the ledge for Peek: its own object and file, hidden in the .blend until needed
+    body = Mesh(); XL, Y0, Y1 = 1.30*SZ['arm'], -.535*SZ['wide'], -.39*SZ['wide']
+    def box(x0, x1, y0, y1, z0, z1, col):
+        body.add([V((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)], col, 'Head')
+    box(-XL, XL, Y0, Y1, LEDGE-.09, LEDGE, 'N1' if CIT else 'N0'); box(-XL+.05, XL-.05, Y0+.03, Y1-.01, 0, LEDGE-.09, 'N1')
+    led = body.build('Peek_Ledge', MAT); led.vertex_groups.clear()
+    bpy.ops.object.select_all(action='DESELECT'); led.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=p+'_Ledge.glb', export_format='GLB', use_selection=True, export_yup=True, export_animations=False)
+    led.hide_set(True); led.hide_render = True
 # the goggles again as a stand-alone asset, centred on the origin and without the rig
 if not CIT:
     solo = bpy.data.objects.new('Goggles', go.data.copy()); scene.collection.objects.link(solo)
