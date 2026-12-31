@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>UOB bunny low poly model</title>
-<meta name="claude:search" content="Interactive 3D viewer for three rigged low poly bunnies: a mascot with blue goggles, a dark visor face and a pixel scarf, and two plain-faced citizens, an adult and a child, plus a crowd of citizens walking around. Pick a character, drag to turn it, switch between seventeen animations and poses, recolour the gradient on each part with colour pickers and sliders, save the recoloured model, and show the plain polygon mesh, wireframe or bones. Flat cel shading with neutral light on a plain grey full-screen stage; a character turntable or model viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for three rigged low poly bunnies: a mascot with blue goggles, a dark visor face and a pixel scarf, and two plain-faced citizens, an adult and a child, plus a crowd of citizens walking around. Pick a character, drag to turn it, switch between fourteen animations and poses, recolour the gradient on each part with colour pickers and sliders, save the recoloured model, and show the plain polygon mesh, wireframe or bones. Flat cel shading with neutral light on a plain grey full-screen stage; a character turntable or model viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@600;700&display=swap">
 <style>
@@ -101,11 +101,10 @@ try {
   });
   const gltf = await new GLTFLoader().loadAsync(C.file + '.glb');
   scene.add(gltf.scene); cel(gltf.scene);
-  const ledge = gltf.animations.some(a => a.name === 'Peek') ? (await new GLTFLoader().loadAsync(C.file + '_Ledge.glb')).scene : new THREE.Group(); cel(ledge); ledge.visible = false; scene.add(ledge);
   // mesh view: plain grey, one flat tone per polygon, with the mesh lines drawn on top
   const clay = new THREE.MeshLambertMaterial({ color: '#c4c6ca', flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const lines = new THREE.MeshBasicMaterial({ color: '#1b1e24', wireframe: true, transparent: true, opacity: .5 }), parts = [];
-  for (const root of [gltf.scene, ledge]) root.traverse(o => { if (o.isMesh) parts.push(o); });
+  gltf.scene.traverse(o => { if (o.isMesh) parts.push(o); });
   for (const o of parts) {
     o.userData.cel = o.material; o.userData.lit = o.receiveShadow; let w;
     if (o.isSkinnedMesh) { w = new THREE.SkinnedMesh(o.geometry, lines); w.bind(o.skeleton, o.bindMatrix); } else w = new THREE.Mesh(o.geometry, lines);
@@ -209,7 +208,7 @@ try {
   const advance = mixer.update.bind(mixer);
   let faceOf, from, since = 1; const expo = t => t <= 0 ? 0 : t >= 1 ? 1 : t < .5 ? 2**(20*t-10)/2 : 1-2**(10-20*t)/2;
   mixer.update = d => { advance(d); const look = current && looks.get(name)?.evaluate(current.time); if (look && faceMesh) { const m = faceMesh.morphTargetInfluences; if (faceOf !== name) { from = [...m]; since = 0; faceOf = name; } since = d ? since+d : 1; const k = expo(since/.4); look.forEach((v, i) => m[i] = from[i]+(v-from[i])*k); } return mixer; };
-  const order = ['Idle', 'Wave', 'Walk', 'Run', 'Jump', 'Cheer', 'Leap', 'Peek', 'FistPump', 'Count', 'OK', 'Surprised', 'Determined', 'Curious', 'Sad', 'Talk', 'TPose'], label = n => ({ FistPump: 'Fist pump', TPose: 'T-pose', OK: 'OK sign' })[n] || n;
+  const order = ['Idle', 'Wave', 'Walk', 'Run', 'Jump', 'Cheer', 'Count', 'OK', 'Surprised', 'Determined', 'Curious', 'Sad', 'Talk', 'TPose'], label = n => ({ TPose: 'T-pose', OK: 'OK sign' })[n] || n;
   const clips = order.map(n => gltf.animations.find(a => a.name === n)).filter(Boolean);
   function button(box, label, on, click) {
     const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', on);
@@ -219,7 +218,6 @@ try {
     const next = mixer.clipAction(clips.find(c => c.name === n)); name = n;
     if (current !== next) { next.reset().play(); if (current) next.crossFadeFrom(current, .25); current = next; }
     for (const b of $('anims').children) b.setAttribute('aria-pressed', b.textContent === label(n));
-    ledge.visible = n === 'Peek';
   }
   clips.forEach(c => button($('anims'), label(c.name), false, () => play(c.name)));
   const toggle = (label, on, fn) => button($('view'), label, on, b => { on = !on; b.setAttribute('aria-pressed', on); fn(on); });

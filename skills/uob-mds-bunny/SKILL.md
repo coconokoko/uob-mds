@@ -5,7 +5,7 @@ description: The 3D model of Bunny, the UOB mascot and guide character, with its
 
 # Bunny, the UOB mascot
 
-A low poly, rigged and animated model: 5,408 triangles, 47 bones, 17 animations at 30 fps, flat cel shading.
+A low poly, rigged and animated model: 5,408 triangles, 47 bones, 14 animations at 30 fps, flat cel shading.
 
 ## Core rules (always)
 
@@ -25,12 +25,11 @@ A low poly, rigged and animated model: 5,408 triangles, 47 bones, 17 animations 
 | A child bunny citizen | [UOB_Citizen_Child.glb](assets/UOB_Citizen_Child.glb) |
 | Editing in Blender | [UOB_Bunny.blend](assets/UOB_Bunny.blend) |
 | The goggles on their own | [UOB_Bunny_Goggles.glb](assets/UOB_Bunny_Goggles.glb) |
-| The ledge used in `Peek` | [UOB_Bunny_Ledge.glb](assets/UOB_Bunny_Ledge.glb) |
 | Seeing every animation, or a crowd of citizens walking around | [viewer.html](assets/viewer.html), served over HTTP |
 
 ## Bunny citizens
 
-An adult and a child for the people Bunny meets: 1,348 triangles and 28 bones each, light enough for a small crowd. They have no dark face, goggles or scarf, and no UOB marks on their clothes; keep those for Bunny. They wear mittens: each hand has the bones `Fingers1`, `Fingers2`, `Thumb1` and `Thumb2`, and they have 12 of Bunny's 17 animations: not `Count`, `OK`, `Peek`, `Leap` or `FistPump`. All other bone, animation and face control names match Bunny's, so the same code drives all three. Against Bunny's height, the adult is 1.07 and the child 0.70. Rebuild them with `python build_bunny.py adult` or `python build_bunny.py child`.
+An adult and a child for the people Bunny meets: 1,348 triangles and 28 bones each, light enough for a small crowd. They have no dark face, goggles or scarf, and no UOB marks on their clothes; keep those for Bunny. They wear mittens: each hand has the bones `Fingers1`, `Fingers2`, `Thumb1` and `Thumb2`, and they have 12 of Bunny's 14 animations: not `Count` or `OK`, which need separate fingers. All other bone, animation and face control names match Bunny's, so the same code drives all three. Against Bunny's height, the adult is 1.07 and the child 0.70. Rebuild them with `python build_bunny.py adult` or `python build_bunny.py child`.
 
 Each has six outfits. The model comes in the first one; for another, put its picture in place of the model's texture. The colours are in `OUTFITS` in `build_bunny.py`.
 

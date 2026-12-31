@@ -7,13 +7,13 @@ The moods come from `uob-mds-standards`, references/dialogue.md. This mapping is
 | Mood | Animation |
 | --- | --- |
 | `talk` (default) | `Talk` while the line types on, then `Idle` while it waits for the tap |
-| `happy` | `Cheer`; `FistPump` for a smaller win |
+| `happy` | `Cheer`; `OK` for a smaller win |
 | `think` | `Curious` |
 | `sad` | `Sad` |
 
 ## All animations
 
-All of them loop. The citizens have all but `Count`, `OK`, `Peek`, `Leap` and `FistPump`.
+All of them loop. The citizens have all but `Count` and `OK`.
 
 | Animation | Length | Good for |
 | --- | --- | --- |
@@ -22,15 +22,12 @@ All of them loop. The citizens have all but `Count`, `OK`, `Peek`, `Leap` and `F
 | `Sad` | 4 s | Bad news, a mistake: a sigh, head and ears down, a glance away |
 | `Wave` | 3 s | Greeting, goodbye |
 | `Curious` | 4 s | Questions, thinking |
-| `OK` | 3 s | Yes, confirmed |
+| `OK` | 3 s | Yes, confirmed, a small win |
 | `Cheer` | 1.2 s | Good news |
-| `FistPump` | 2.4 s | A small win |
 | `Jump` | 1.4 s | Excitement |
-| `Leap` | 2 s | Celebration |
 | `Surprised` | 2.6 s | Unexpected news |
 | `Determined` | 3 s | Encouragement, before a challenge: the fist goes up, then hits down in front with a wink |
 | `Count` | 5 s | Steps, lists of up to five |
-| `Peek` | 4 s | Entrance from behind the ledge model |
 | `Walk` | 4 s | Four step cycles of 1 s |
 | `Run` | 2.4 s | Four step cycles of 0.6 s |
 | `TPose` | 1 s | Rigging reference |

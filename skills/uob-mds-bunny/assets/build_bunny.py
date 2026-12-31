@@ -849,33 +849,6 @@ def cheer(t):
         P[f'Thigh_{s}'] = (-26*q, -g*9*h, 0); P[f'Shin_{s}'] = (50*q+16*h, 0, 0); P[f'Foot_{s}'] = (-26*q, 0, 0)
         lift(P, s, 1, (.74, -.08, 1.34+.04*h), (.80+.15*h, -.10, 1), (0, -1, .05))
     ears(P, 6+7*q, 6+7*q, flop=-6*S(t, 2, .1)); return P, {'Mouth_Open': 1, 'Wink_L': 1, 'Wink_R': 1, 'direct': look(-.3*S(t, 1, .08), .25*h)}
-LEDGE = up(SH0['L'].z)+RISE*SZ['torso']+(1.19+LONG-SH0['L'].z)*SZ['arm']
-def leap(t):                    # star jump: arms up, legs kicked out, happy eyes
-    P = {}; scarf(P, t, 1.2, 2)
-    c = smooth(0, .16, t)*(1-smooth(.16, .24, t))+smooth(.78, .85, t)*(1-smooth(.87, 1, t))*.8
-    u = max(0, min(1, (t-.2)/.6)); air = (4*u*(1-u))**.7; e = smooth(.2, .36, t)*(1-smooth(.66, .79, t)); b = S(t, 4)*e
-    P['Root'] = ((0, 0, 0), (0, 0, .46*air)); P['Hips'] = ((10*c-4*e, 7*e, 0), (0, 0, -.12*c)); P['Chest'] = (8*c, 2*e, 0); P['Head'] = (-8*c-2*e, 5*e+1.5*b, -4*e)
-    P['Thigh_R'] = (-46*c+6*e, 34*e, 0); P['Shin_R'] = (88*c+36*e, 0*e, 0); P['Foot_R'] = (-52*c+20*e, 0, 0)
-    P['Thigh_L'] = (-46*c+4*e, -48*e, 0); P['Shin_L'] = (88*c+36*e, -6*e, 0); P['Foot_L'] = (-52*c+20*e, 0, 0)
-    for s, g in (('L', 1), ('R', -1)):
-        lift(P, s, e, (.76, -.08, 1.31 if s == 'R' else 1.36), (.88+.08*b, -.06, 1), (0, -1, .05), swing=28*c)
-    P['Scarf1'] = (0, 20*e+S(t, 2)*4, 0)
-    ears(P, 14*e, 2*e, flop=-8*c); P['scale'] = {'Hips': (1+.05*c, 1-.09*c, 1+.05*c)}
-    return P, {'Wink_L': e, 'Wink_R': e, 'Mouth_Open': e, 'direct': lively(P, t*60, 60, ((0, 0, 0), (1, 0, .7), (12, 0, 0), (41, 0, -.5), (50, 0, 0)), (), 8, 8, 2)}
-def peek(t):                    # leaning on the ledge (separate prop, top at z = LEDGE)
-    P = {}; scarf(P, t, .8, 2); e = smooth(.05, .25, t)*(1-smooth(.80, .98, t)); b = S(t, 2)
-    P['Hips'] = ((0, 0, 0), (.02*e, -.03*e, -.07*(1-e)+.02*e+.006*b)); P['Chest'] = (3+2*e, 2*e, 0); P['Head'] = (2*(1-e)-3, 9*e+b, 3*e)
-    for s, g in (('L', 1), ('R', -1)):
-        k = 34*(1-e); P[f'Thigh_{s}'] = (-k, 0, 0); P[f'Shin_{s}'] = (1.95*k, 0, 0); P[f'Foot_{s}'] = (-.95*k, 0, 0)
-        reach(P, s, (g*(J['L']['sh'].x+(.58-.25)*SZ['arm']+OUTER), -.335*SZ['wide'], LEDGE+.098*SZ['hand']), (g*.06, -1, 0), (0, 0, -1), limit=70)
-    P['grip'] = {'L': HOLD, 'R': HOLD}; ears(P, 14*e+2*b, 2*e-2*b)
-    return P, {'Wink_L': smooth(.3, .37, t)*(1-smooth(.74, .80, t)), 'Mouth_Open': .55*e, 'direct': lively(P, t*120, 120, ((0, 0, 0), (6, .8, 0), (21, -.8, .1), (37, 0, 0)), ((101, 6, 1),), 14, 20)}
-def fist_pump(t):
-    P = {}; scarf(P, t, 1, 2); e = smooth(0, .16, t)*(1-smooth(.84, 1, t)); p = max(0, S(t, 4, -.08))*e*(1 if .16 < t < .84 else 0)
-    P['Hips'] = ((0, 2*e, 8*e), (0, 0, -.015*p)); P['Chest'] = (0, 1*e, 4*e); P['Head'] = (2*p, -11*e+3*p, -6*e)
-    lift(P, 'R', e, (.76, -.14, 1.17+.06*p), (.36, -.10, 1), (-1, -.25, 0), FIST)
-    hang(P, 'L', swing=-8*e, bend=.5*e, out=4*e)
-    P.setdefault('grip', {})['L'] = mix(REST, FIST, e); ears(P, 4*e+4*p, 2*e+4*p); return P, {'direct': lively(P, t*72, 72, ((0, 0, 0), (3, -.6, .4), (22, 0, 0)), ((20, 5, 1), (55, 5, 1)))}
 def count(t):                   # one to five, a finger at a time
     P = {}; scarf(P, t, 1, 2); e = smooth(0, .10, t)*(1-smooth(.90, 1, t)); g = list(FIST); beat = 0
     for i in range(5):
@@ -914,7 +887,7 @@ animate('Idle', IDLE, idle); animate('Talk', 120, talk); animate('Sad', 120, sad
 animate('Walk', 120, gait(34, 30, .03, 3, 18, False, 120, ((0, 0, 0), (12, .65, .15), (44, 0, 0), (62, -.55, .1), (90, 0, 0)), ((47, 6, 1),)))
 animate('Run', 72, gait(56, 52, .075, 11, 62, True, 72, ((0, 0, 0),), ((34, 5, 1),)))
 animate('Jump', 42, jump); animate('Cheer', 36, cheer)
-CIT or (animate('Leap', 60, leap), animate('Peek', 120, peek), animate('FistPump', 72, fist_pump), animate('Count', 150, count), animate('OK', 90, okay))       # Count and OK need separate fingers; the other three are the mascot's own
+CIT or (animate('Count', 150, count), animate('OK', 90, okay))       # both need separate fingers
 animate('Surprised', 78, surprised); animate('Determined', 90, determined); animate('Curious', 120, curious)
 for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
 for k in SH: fo.data.shape_keys.key_blocks[k].value = 0
@@ -940,16 +913,6 @@ bpy.ops.export_scene.fbx(filepath=p+'.fbx', object_types={'ARMATURE', 'MESH'}, a
 bpy.app.handlers.frame_change_post.remove(show_look)
 for t, m_ in zip(kb.animation_data.nla_tracks, was): t.mute = m_
 for k in SH: kb.key_blocks[k].value = 0
-if not CIT:
-    # the ledge for Peek: its own object and file, hidden in the .blend until needed
-    body = Mesh(); XL, Y0, Y1 = 1.30*SZ['arm'], -.535*SZ['wide'], -.39*SZ['wide']
-    def box(x0, x1, y0, y1, z0, z1, col):
-        body.add([V((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)], col, 'Head')
-    box(-XL, XL, Y0, Y1, LEDGE-.09, LEDGE, 'N1' if CIT else 'N0'); box(-XL+.05, XL-.05, Y0+.03, Y1-.01, 0, LEDGE-.09, 'N1')
-    led = body.build('Peek_Ledge', MAT); led.vertex_groups.clear()
-    bpy.ops.object.select_all(action='DESELECT'); led.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=p+'_Ledge.glb', export_format='GLB', use_selection=True, export_yup=True, export_animations=False)
-    led.hide_set(True); led.hide_render = True
 # the goggles again as a stand-alone asset, centred on the origin and without the rig
 if not CIT:
     solo = bpy.data.objects.new('Goggles', go.data.copy()); scene.collection.objects.link(solo)
